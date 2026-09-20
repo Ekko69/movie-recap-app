@@ -132,6 +132,11 @@ object PurchaseManager {
                 })
                 .build()
             val (result, detailsList) = billingClient?.queryProductDetails(params) ?: return@launch
+            Log.d(TAG, "Product query: code=${result.responseCode} returned=${detailsList?.size ?: 0}/${productIds.size} ${result.debugMessage}")
+            val returnedIds = detailsList?.map { it.productId }.orEmpty()
+            (productIds - returnedIds.toSet()).takeIf { it.isNotEmpty() }?.let {
+                Log.w(TAG, "Play did NOT return: $it — not yet propagated, inactive, or missing a price")
+            }
             if (result.responseCode == BillingClient.BillingResponseCode.OK && !detailsList.isNullOrEmpty()) {
                 detailsList.forEach { details ->
                     val price = details.oneTimePurchaseOfferDetails?.formattedPrice ?: ""
