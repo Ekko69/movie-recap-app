@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.billingclient.api.AcknowledgePurchaseParams
@@ -11,6 +12,7 @@ import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.ConsumeParams
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
@@ -27,6 +29,14 @@ object PurchaseManager {
     private const val PREF_KEY_AD_FREE = "ad_free_purchased"
     const val PRODUCT_ID_DOWNLOADS = "unlimited_downloads_lifetime"
     private const val PREF_KEY_UNLIMITED_DOWNLOADS = "unlimited_downloads_purchased"
+
+    // Developer tip jar — consumable, so the same tier can be tipped more than once
+    const val TIP_COFFEE = "tip_coffee"
+    const val TIP_DONUT = "tip_donut"
+    const val TIP_PIZZA = "tip_pizza"
+    const val TIP_BURGER = "tip_burger"
+    const val TIP_FEAST = "tip_feast"
+    val TIP_PRODUCT_IDS = listOf(TIP_COFFEE, TIP_DONUT, TIP_PIZZA, TIP_BURGER, TIP_FEAST)
 
     private var billingClient: BillingClient? = null
     private var appContext: Context? = null
@@ -45,6 +55,17 @@ object PurchaseManager {
     var productPriceDownloads by mutableStateOf("")
         private set
 
+    // Tip product ID → localized price from Play (e.g. "₱59.00"). Missing = price not fetched yet.
+    val tipPrices = mutableStateMapOf<String, String>()
+
+    // True once a tip has been consumed — the tip dialog swaps to its thank-you panel.
+    var tipThanksPending by mutableStateOf(false)
+        private set
+
+    fun clearTipThanks() {
+        tipThanksPending = false
+    }
+
     fun initialize(context: Context) {
         appContext = context.applicationContext
 
@@ -57,7 +78,7 @@ object PurchaseManager {
         billingClient = BillingClient.newBuilder(context.applicationContext)
             .setListener { billingResult, purchases ->
                 if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                    purchases?.forEach { handlePurchase(context.applicationContext, it) }
+                    purchases?.forEach { handlePurchase(context.applicationContext, it, isLive = true) }
                 }
             }
             .enablePendingPurchases()
@@ -101,25 +122,23 @@ object PurchaseManager {
 
     private fun fetchProductPrice() {
         CoroutineScope(Dispatchers.IO).launch {
+            val productIds = listOf(PRODUCT_ID, PRODUCT_ID_DOWNLOADS) + TIP_PRODUCT_IDS
             val params = QueryProductDetailsParams.newBuilder()
-                .setProductList(listOf(
+                .setProductList(productIds.map { id ->
                     QueryProductDetailsParams.Product.newBuilder()
-                        .setProductId(PRODUCT_ID)
-                        .setProductType(BillingClient.ProductType.INAPP)
-                        .build(),
-                    QueryProductDetailsParams.Product.newBuilder()
-                        .setProductId(PRODUCT_ID_DOWNLOADS)
+                        .setProductId(id)
                         .setProductType(BillingClient.ProductType.INAPP)
                         .build()
-                ))
+                })
                 .build()
             val (result, detailsList) = billingClient?.queryProductDetails(params) ?: return@launch
             if (result.responseCode == BillingClient.BillingResponseCode.OK && !detailsList.isNullOrEmpty()) {
                 detailsList.forEach { details ->
                     val price = details.oneTimePurchaseOfferDetails?.formattedPrice ?: ""
-                    when (details.productId) {
+                    when (val id = details.productId) {
                         PRODUCT_ID -> productPrice = price
                         PRODUCT_ID_DOWNLOADS -> productPriceDownloads = price
+                        in TIP_PRODUCT_IDS -> if (price.isNotEmpty()) tipPrices[id] = price
                     }
                     Log.d(TAG, "Price fetched for ${details.productId}: $price")
                 }
@@ -127,11 +146,35 @@ object PurchaseManager {
         }
     }
 
-    private fun handlePurchase(context: Context, purchase: Purchase) {
+    /**
+     * [isLive] is true only for purchases arriving from the billing listener — i.e. one the
+     * user just completed. Restored purchases replayed at startup pass false, so a tip whose
+     * consume previously failed is retried without re-showing the thank-you panel.
+     */
+    private fun handlePurchase(context: Context, purchase: Purchase, isLive: Boolean = false) {
         val isRemoveAds = purchase.products.contains(PRODUCT_ID)
         val isUnlimitedDL = purchase.products.contains(PRODUCT_ID_DOWNLOADS)
-        if (!isRemoveAds && !isUnlimitedDL) return
+        val isTip = purchase.products.any { it in TIP_PRODUCT_IDS }
+        if (!isRemoveAds && !isUnlimitedDL && !isTip) return
         if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return
+
+        // Tips are consumable: consuming implicitly acknowledges, and without it Play
+        // would refuse a repeat purchase of the same tier. No entitlement is stored —
+        // a tip unlocks nothing.
+        if (isTip) {
+            val params = ConsumeParams.newBuilder()
+                .setPurchaseToken(purchase.purchaseToken)
+                .build()
+            billingClient?.consumeAsync(params) { result, _ ->
+                if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                    Log.w(TAG, "Tip consume failed: ${result.debugMessage}")
+                }
+            }
+            // Thank the user regardless of the consume result — they were charged either way.
+            if (isLive) tipThanksPending = true
+            Log.d(TAG, "Tip received: ${purchase.products}")
+            return
+        }
 
         if (!purchase.isAcknowledged) {
             val params = AcknowledgePurchaseParams.newBuilder()
@@ -164,6 +207,47 @@ object PurchaseManager {
     }
 
     /**
+     * Query [productId] and launch its Google Play purchase sheet.
+     * [onError] is called on the main thread if the flow cannot start.
+     */
+    private fun launchFlow(activity: Activity, productId: String, onError: (String) -> Unit) {
+        if (billingClient?.isReady != true) {
+            connect()
+            onError("Connecting to Google Play… Please try again in a moment.")
+            return
+        }
+
+        CoroutineScope(Dispatchers.IO).launch {
+            val params = QueryProductDetailsParams.newBuilder()
+                .setProductList(listOf(
+                    QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId(productId)
+                        .setProductType(BillingClient.ProductType.INAPP)
+                        .build()
+                ))
+                .build()
+
+            val (billingResult, productDetailsList) = billingClient!!.queryProductDetails(params)
+
+            if (billingResult.responseCode != BillingClient.BillingResponseCode.OK || productDetailsList.isNullOrEmpty()) {
+                Log.e(TAG, "Product query failed for $productId: ${billingResult.debugMessage}")
+                activity.runOnUiThread { onError("Product not available. Check your connection and try again.") }
+                return@launch
+            }
+
+            val flowParams = BillingFlowParams.newBuilder()
+                .setProductDetailsParamsList(listOf(
+                    BillingFlowParams.ProductDetailsParams.newBuilder()
+                        .setProductDetails(productDetailsList[0])
+                        .build()
+                ))
+                .build()
+
+            activity.runOnUiThread { billingClient?.launchBillingFlow(activity, flowParams) }
+        }
+    }
+
+    /**
      * Launch the Google Play purchase sheet for unlimited downloads.
      * [onError] is called on the main thread if the flow cannot start.
      */
@@ -172,35 +256,7 @@ object PurchaseManager {
             onError("You already have unlimited downloads!")
             return
         }
-        if (billingClient?.isReady != true) {
-            connect()
-            onError("Connecting to Google Play… Please try again in a moment.")
-            return
-        }
-        CoroutineScope(Dispatchers.IO).launch {
-            val params = QueryProductDetailsParams.newBuilder()
-                .setProductList(listOf(
-                    QueryProductDetailsParams.Product.newBuilder()
-                        .setProductId(PRODUCT_ID_DOWNLOADS)
-                        .setProductType(BillingClient.ProductType.INAPP)
-                        .build()
-                ))
-                .build()
-            val (billingResult, productDetailsList) = billingClient!!.queryProductDetails(params)
-            if (billingResult.responseCode != BillingClient.BillingResponseCode.OK || productDetailsList.isNullOrEmpty()) {
-                Log.e(TAG, "Downloads product query failed: ${billingResult.debugMessage}")
-                activity.runOnUiThread { onError("Product not available. Check your connection and try again.") }
-                return@launch
-            }
-            val flowParams = BillingFlowParams.newBuilder()
-                .setProductDetailsParamsList(listOf(
-                    BillingFlowParams.ProductDetailsParams.newBuilder()
-                        .setProductDetails(productDetailsList[0])
-                        .build()
-                ))
-                .build()
-            activity.runOnUiThread { billingClient?.launchBillingFlow(activity, flowParams) }
-        }
+        launchFlow(activity, PRODUCT_ID_DOWNLOADS, onError)
     }
 
     /**
@@ -212,45 +268,20 @@ object PurchaseManager {
             onError("You already have ads removed!")
             return
         }
+        launchFlow(activity, PRODUCT_ID, onError)
+    }
 
-        if (billingClient?.isReady != true) {
-            connect()
-            onError("Connecting to Google Play… Please try again in a moment.")
+    /**
+     * Launch the Google Play purchase sheet for a developer tip.
+     * Tips are consumable and unlock nothing — see [handlePurchase].
+     * [onError] is called on the main thread if the flow cannot start.
+     */
+    fun launchTipFlow(activity: Activity, productId: String, onError: (String) -> Unit) {
+        if (productId !in TIP_PRODUCT_IDS) {
+            Log.e(TAG, "launchTipFlow called with non-tip product: $productId")
+            onError("Not available right now.")
             return
         }
-
-        CoroutineScope(Dispatchers.IO).launch {
-            val productList = listOf(
-                QueryProductDetailsParams.Product.newBuilder()
-                    .setProductId(PRODUCT_ID)
-                    .setProductType(BillingClient.ProductType.INAPP)
-                    .build()
-            )
-            val params = QueryProductDetailsParams.newBuilder()
-                .setProductList(productList)
-                .build()
-
-            val (billingResult, productDetailsList) = billingClient!!.queryProductDetails(params)
-
-            if (billingResult.responseCode != BillingClient.BillingResponseCode.OK || productDetailsList.isNullOrEmpty()) {
-                Log.e(TAG, "Product query failed: ${billingResult.debugMessage}")
-                activity.runOnUiThread { onError("Product not available. Check your connection and try again.") }
-                return@launch
-            }
-
-            val flowParams = BillingFlowParams.newBuilder()
-                .setProductDetailsParamsList(
-                    listOf(
-                        BillingFlowParams.ProductDetailsParams.newBuilder()
-                            .setProductDetails(productDetailsList[0])
-                            .build()
-                    )
-                )
-                .build()
-
-            activity.runOnUiThread {
-                billingClient?.launchBillingFlow(activity, flowParams)
-            }
-        }
+        launchFlow(activity, productId, onError)
     }
 }

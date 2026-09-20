@@ -1,0 +1,275 @@
+package com.threepointogames.movierecap.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.threepointogames.movierecap.util.PurchaseManager
+
+private val Purple = Color(0xFF6D28D9)
+private val PurpleLight = Color(0xFFEDE9FE)
+private val TextDark = Color(0xFF111827)
+private val TextMuted = Color(0xFF6B7280)
+private val BorderGray = Color(0xFFE5E7EB)
+
+/** A single tip tier. [productId] must be one of [PurchaseManager.TIP_PRODUCT_IDS]. */
+private data class TipTier(val productId: String, val emoji: String, val label: String)
+
+private val TIERS = listOf(
+    TipTier(PurchaseManager.TIP_COFFEE, "☕", "Buy me a Coffee"),
+    TipTier(PurchaseManager.TIP_DONUT, "🍩", "Buy me a Donut"),
+    TipTier(PurchaseManager.TIP_PIZZA, "🍕", "Buy me a Pizza"),
+    TipTier(PurchaseManager.TIP_BURGER, "🍔", "Buy me a Burger"),
+    TipTier(PurchaseManager.TIP_FEAST, "🎁", "Treat me to a Feast")
+)
+
+@Composable
+fun TipJarDialog(
+    onDismiss: () -> Unit,
+    onTip: (String) -> Unit
+) {
+    val showThanks = PurchaseManager.tipThanksPending
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
+            usePlatformDefaultWidth = false
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.55f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { onDismiss() },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(340.dp)
+                    .background(Color.White, RoundedCornerShape(24.dp))
+                    .clickable(enabled = false) {}
+            ) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Close",
+                        tint = Color(0xFF9CA3AF),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                if (showThanks) {
+                    ThankYouPanel()
+                } else {
+                    TipTierList(onTip = onTip)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TipTierList(onTip: (String) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(top = 32.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(80.dp)
+                .background(PurpleLight, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("☕", fontSize = 40.sp)
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        Text("Support the", fontSize = 20.sp, fontWeight = FontWeight.Normal, color = TextDark)
+        Text(
+            "DEVELOPER",
+            fontSize = 34.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Purple,
+            letterSpacing = 1.sp
+        )
+
+        Spacer(Modifier.height(14.dp))
+
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = TextMuted)) {
+                    append("This app is made by one person. A small treat keeps it going. ")
+                }
+                withStyle(SpanStyle(color = Purple, fontWeight = FontWeight.Bold)) {
+                    append("No strings attached!")
+                }
+            },
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center,
+            lineHeight = 21.sp
+        )
+
+        Spacer(Modifier.height(20.dp))
+
+        // Scrollable — five tiers exceed the dialog height on small phones
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 280.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            TIERS.forEach { tier ->
+                TipTierRow(
+                    tier = tier,
+                    price = PurchaseManager.tipPrices[tier.productId],
+                    onClick = { onTip(tier.productId) }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Text(
+            "Secure payment via Google Play",
+            fontSize = 12.sp,
+            color = TextMuted
+        )
+    }
+}
+
+@Composable
+private fun TipTierRow(
+    tier: TipTier,
+    price: String?,
+    onClick: () -> Unit
+) {
+    // A tier with no price fetched from Play is not purchasable — show it, but inert.
+    val isAvailable = !price.isNullOrEmpty()
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(60.dp)
+            .background(
+                if (isAvailable) Color.White else Color(0xFFFAFAFA),
+                RoundedCornerShape(16.dp)
+            )
+            .border(
+                1.5.dp,
+                if (isAvailable) Purple.copy(alpha = 0.35f) else BorderGray,
+                RoundedCornerShape(16.dp)
+            )
+            .clickable(enabled = isAvailable) { onClick() }
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(tier.emoji, fontSize = 26.sp)
+
+        Spacer(Modifier.width(14.dp))
+
+        Text(
+            tier.label,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = if (isAvailable) TextDark else TextMuted,
+            modifier = Modifier.weight(1f)
+        )
+
+        Text(
+            if (isAvailable) price!! else "—",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = if (isAvailable) Purple else TextMuted
+        )
+    }
+}
+
+@Composable
+private fun ThankYouPanel() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(top = 40.dp, bottom = 36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(88.dp)
+                .background(PurpleLight, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("🎉", fontSize = 44.sp)
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        Text(
+            "THANK YOU!",
+            fontSize = 32.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Purple,
+            letterSpacing = 1.sp
+        )
+
+        Spacer(Modifier.height(14.dp))
+
+        Text(
+            "You just made a developer's day. Every treat goes straight into keeping Movie Recap running.",
+            fontSize = 14.sp,
+            color = TextMuted,
+            textAlign = TextAlign.Center,
+            lineHeight = 21.sp
+        )
+    }
+}

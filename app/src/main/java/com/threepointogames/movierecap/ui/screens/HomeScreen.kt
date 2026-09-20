@@ -109,6 +109,7 @@ fun HomeScreen(
     var isSearchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var showRemoveAdsDialog by remember { mutableStateOf(false) }
+    var showTipJarDialog by remember { mutableStateOf(false) }
     var showDownloadLimitDialogFor by remember { mutableStateOf<Movie?>(null) }
 
     // Analytics: Log Screen View
@@ -307,6 +308,17 @@ fun HomeScreen(
                                     modifier = Modifier.size(26.dp)
                                 )
                             }
+
+                            IconButton(onClick = { showTipJarDialog = true }) {
+                                Icon(
+                                    painter = androidx.compose.ui.res.painterResource(
+                                        id = com.threepointogames.movierecap.R.drawable.ic_coffee
+                                    ),
+                                    contentDescription = "Support the Developer",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
                         }
                     }
                     
@@ -319,6 +331,24 @@ fun HomeScreen(
         if (showRemoveAdsDialog) {
             com.threepointogames.movierecap.ui.components.RemoveAdsDialog(
                 onDismiss = { showRemoveAdsDialog = false }
+            )
+        }
+
+        // Developer tip jar
+        if (showTipJarDialog) {
+            com.threepointogames.movierecap.ui.components.TipJarDialog(
+                onDismiss = {
+                    showTipJarDialog = false
+                    PurchaseManager.clearTipThanks()
+                },
+                onTip = { productId ->
+                    val activity = context as? android.app.Activity
+                    activity?.let { act ->
+                        PurchaseManager.launchTipFlow(act, productId) { msg ->
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
             )
         }
 
