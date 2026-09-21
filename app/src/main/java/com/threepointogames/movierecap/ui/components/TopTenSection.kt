@@ -39,21 +39,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.threepointogames.movierecap.model.Movie
 
-private val PosterWidth = 118.dp
-private val PosterHeight = 177.dp          // 2:3, the proportion of the scraped posters
-private val NumeralHeight = 160.dp         // visible digit height, ~90% of the poster as in Netflix's row
+// Everything below is derived from PosterWidth, so the row can be resized by changing that one
+// value: the numeral, the slot it shows in, and the "10" spacing all scale with it. At 118dp
+// the posters were visibly smaller than the 140dp Top Picks cards on the same screen.
+private val PosterWidth = 150.dp
+private val PosterHeight = PosterWidth * 1.5f        // 2:3, the proportion of the scraped posters
+private val NumeralHeight = PosterHeight * 0.9f      // visible digit height, as in Netflix's row
 // A Roboto Black digit renders at ~0.72 of its font size (measured on device across the
 // full glyph height). Keeping NumeralHeight under PosterHeight keeps the digit's top inside
 // the row, clear of the title above it.
 private const val DigitToFontRatio = 0.72f
-private val SingleDigitSlot = 58.dp        // how far the numeral shows left of the poster
+private val SingleDigitSlot = PosterWidth * 0.49f    // how far the numeral shows left of the poster
 // "10" needs far more room than one digit: Roboto's tabular "1" has a wide side-bearing, so
-// the "0" starts well past 100dp. At 100dp the "0" sat wholly behind the poster and #10 read
-// as "1". This slot, with tighter digit spacing below, shows the "1" and about half the "0".
-private val DoubleDigitSlot = 160.dp
+// the "0" starts well past the single-digit slot. Too narrow and the "0" sits wholly behind
+// the poster and #10 reads as "1". This slot, with the tighter spacing below, shows the "1"
+// and about half the "0".
+private val DoubleDigitSlot = PosterWidth * 1.36f
+// Digit spacing in em so it scales with the numeral rather than staying fixed in sp.
+private val SingleDigitSpacing = (-0.027).em
+private val DoubleDigitSpacing = (-0.081).em
 private val PosterShape = RoundedCornerShape(8.dp)
 
 /**
@@ -117,7 +125,7 @@ private fun TopTenItem(
     // Sized in dp rather than sp: the numeral is artwork, not reading text, and at a large
     // system font scale an sp numeral would swell past the poster and into its neighbour.
     val numeralFontSize = with(density) { (NumeralHeight / DigitToFontRatio).toSp() }
-    val strokeWidth = with(density) { 2.5.dp.toPx() }
+    val strokeWidth = with(density) { (PosterWidth * 0.02f).toPx() }  // ~3dp at 150dp
 
     Column(
         modifier = Modifier
@@ -149,7 +157,7 @@ private fun TopTenItem(
                     color = Color.White,
                     fontSize = numeralFontSize,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = if (rank >= 10) (-18).sp else (-6).sp,
+                    letterSpacing = if (rank >= 10) DoubleDigitSpacing else SingleDigitSpacing,
                     drawStyle = Stroke(width = strokeWidth),
                     platformStyle = PlatformTextStyle(includeFontPadding = false)
                 ),
