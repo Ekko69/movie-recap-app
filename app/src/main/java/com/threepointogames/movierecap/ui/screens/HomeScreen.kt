@@ -203,12 +203,23 @@ fun HomeScreen(
 
     // Recently Added Movies (for filtering)
     // Take top 20 newest to ensure relevance, then shuffle and take 10 for variety
-    val recentlyAdded = remember(movies) {
-        movies.sortedByDescending { it.updatedAt ?: 0L }
-            .take(20)
-            .shuffled()
-            .take(10)
+    // The 20 most recently updated movies. Recently Added samples its row from this pool,
+    // and the Top 10 badges against the pool itself: the row is reshuffled every launch, so
+    // badging against the row would make a poster's badge appear and vanish between restarts.
+    val recentlyAddedPool = remember(movies) {
+        movies.sortedByDescending { it.updatedAt ?: 0L }.take(20)
     }
+    val recentlyAdded = remember(recentlyAddedPool) {
+        recentlyAddedPool.shuffled().take(10)
+    }
+
+    // Weekly Top 10 — a seeded random pick per (week, country); see WeeklyTopTen.
+    val topTenCountry = remember { com.threepointogames.movierecap.util.WeeklyTopTen.detectCountry(context) }
+    val topTenWeek = remember { com.threepointogames.movierecap.util.WeeklyTopTen.weekIndex() }
+    val topTen = remember(movies, topTenCountry, topTenWeek) {
+        com.threepointogames.movierecap.util.WeeklyTopTen.pick(movies, topTenCountry, topTenWeek)
+    }
+    val recentlyAddedIds = remember(recentlyAddedPool) { recentlyAddedPool.map { it.id }.toSet() }
 
     // Refresh history on resume to capture recent watches
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
@@ -463,6 +474,21 @@ fun HomeScreen(
                                          onLimitReached = { showDownloadLimitDialogFor = movie },
                                          onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
                                      )
+                                 }
+                             )
+                         }
+                     }
+
+                     // Weekly Top 10, directly after Recently Added
+                     if (topTen.isNotEmpty()) {
+                         item {
+                             com.threepointogames.movierecap.ui.components.TopTenSection(
+                                 title = com.threepointogames.movierecap.util.WeeklyTopTen.title(topTenCountry),
+                                 movies = topTen,
+                                 recentlyAddedIds = recentlyAddedIds,
+                                 onMovieClick = { movie ->
+                                     com.threepointogames.movierecap.util.AnalyticsManager.logMovieClick(movie.id, movie.title)
+                                     onMovieClick(movie)
                                  }
                              )
                          }

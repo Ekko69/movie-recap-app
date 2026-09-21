@@ -1,0 +1,181 @@
+package com.threepointogames.movierecap.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.threepointogames.movierecap.model.Movie
+
+private val PosterWidth = 118.dp
+private val PosterHeight = 177.dp          // 2:3, the proportion of the scraped posters
+private val NumeralHeight = 160.dp         // visible digit height, ~90% of the poster as in Netflix's row
+// A Roboto Black digit renders at ~0.72 of its font size (measured on device across the
+// full glyph height). Keeping NumeralHeight under PosterHeight keeps the digit's top inside
+// the row, clear of the title above it.
+private const val DigitToFontRatio = 0.72f
+private val SingleDigitSlot = 58.dp        // how far the numeral shows left of the poster
+// "10" needs far more room than one digit: Roboto's tabular "1" has a wide side-bearing, so
+// the "0" starts well past 100dp. At 100dp the "0" sat wholly behind the poster and #10 read
+// as "1". This slot, with tighter digit spacing below, shows the "1" and about half the "0".
+private val DoubleDigitSlot = 160.dp
+
+/**
+ * Netflix-style Top 10 row: a large outlined numeral behind each portrait poster.
+ *
+ * The movies and title come from [com.threepointogames.movierecap.util.WeeklyTopTen]; this
+ * composable only draws them. [recentlyAddedIds] marks posters that get the badge.
+ */
+@Composable
+fun TopTenSection(
+    title: String,
+    movies: List<Movie>,
+    recentlyAddedIds: Set<String>,
+    onMovieClick: (Movie) -> Unit
+) {
+    if (movies.isEmpty()) return
+
+    Column(modifier = Modifier.padding(vertical = 12.dp)) {
+        Text(
+            text = title,
+            // Country names vary in length, so this title often runs to two lines — and greedy
+            // wrapping left "Week" orphaned on the second. Heading line-breaking balances the
+            // two lines instead.
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                lineBreak = LineBreak.Heading
+            ),
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
+        )
+
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            itemsIndexed(movies, key = { _, movie -> movie.id }) { index, movie ->
+                TopTenItem(
+                    rank = index + 1,
+                    movie = movie,
+                    isRecentlyAdded = movie.id in recentlyAddedIds,
+                    onClick = { onMovieClick(movie) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopTenItem(
+    rank: Int,
+    movie: Movie,
+    isRecentlyAdded: Boolean,
+    onClick: () -> Unit
+) {
+    val density = LocalDensity.current
+    val slot = if (rank >= 10) DoubleDigitSlot else SingleDigitSlot
+
+    // Sized in dp rather than sp: the numeral is artwork, not reading text, and at a large
+    // system font scale an sp numeral would swell past the poster and into its neighbour.
+    val numeralFontSize = with(density) { (NumeralHeight / DigitToFontRatio).toSp() }
+    val strokeWidth = with(density) { 2.5.dp.toPx() }
+
+    Box(
+        modifier = Modifier
+            .width(slot + PosterWidth)
+            .height(PosterHeight)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Number $rank, ${movie.title}"
+            }
+    ) {
+        // Outline only, so the dark background shows through the strokes; the poster, drawn
+        // after it, hides the numeral's right side.
+        Text(
+            text = rank.toString(),
+            style = TextStyle(
+                color = Color.White,
+                fontSize = numeralFontSize,
+                fontWeight = FontWeight.Black,
+                letterSpacing = if (rank >= 10) (-18).sp else (-6).sp,
+                drawStyle = Stroke(width = strokeWidth),
+                platformStyle = PlatformTextStyle(includeFontPadding = false)
+            ),
+            // The text box is taller than the item (line height exceeds the digit height), so
+            // aligning the box let the Box clamp it and the digits spilled 24dp below the
+            // poster into the next section. Measure at natural size and place the baseline —
+            // where a digit's bottom sits — exactly on the poster's bottom edge instead.
+            modifier = Modifier.layout { measurable, constraints ->
+                val placeable = measurable.measure(Constraints())
+                val baseline = placeable[LastBaseline]
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeable.place(x = (-4).dp.roundToPx(), y = constraints.maxHeight - baseline)
+                }
+            }
+        )
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .width(PosterWidth)
+                .height(PosterHeight)
+                .clip(RoundedCornerShape(6.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .clickable(onClick = onClick)
+        ) {
+            MoviePosterImage(
+                movie = movie,
+                preferFeatured = true,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            if (isRecentlyAdded) {
+                Text(
+                    text = "Recently Added",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 8.dp)
+                        .background(
+                            MaterialTheme.colorScheme.primary,
+                            RoundedCornerShape(4.dp)
+                        )
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
+        }
+    }
+}

@@ -125,63 +125,11 @@ fun MovieCard(
                     .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.surface)
             ) {
-                // Determine which image to show — prefer local cached file when downloaded
-                val localThumb = DownloadManager.getLocalThumbnailUri(movie.id)
-                val preferred: Any? = if (localThumb != null) {
-                    localThumb
-                } else if (size == MovieCardSize.PORTRAIT && !movie.featuredThumbnail.isNullOrEmpty()) {
-                    movie.featuredThumbnail
-                } else {
-                    movie.thumbnail
-                }
-
-                // featuredThumbnail holds scraped IMDb/Amazon poster URLs, and Amazon rotates
-                // them — roughly a tenth of ours now 404. The old check tested presence, not
-                // validity, so a dead poster won over a perfectly good Firebase thumbnail and
-                // the card fell straight through to the letter tile. Retry the movie's own
-                // thumbnail once before giving up.
-                var preferredFailed by remember(movie.id) { mutableStateOf(false) }
-                val fallbackModel = movie.thumbnail
-                    ?.takeIf { it.isNotEmpty() && it != preferred }
-                val imageModel: Any? = if (preferredFailed) fallbackModel else preferred
-
-                if (imageModel != null) {
-
-                    SubcomposeAsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(imageModel)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = movie.title,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                        loading = {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .shimmerEffect()
-                            )
-                        },
-                        // A broken/404/offline thumbnail previously rendered nothing, leaving a
-                        // bare surface-coloured box with the badges floating on it. Try the
-                        // movie's own thumbnail first, then the tile used when no URL exists.
-                        error = {
-                            if (!preferredFailed && fallbackModel != null) {
-                                LaunchedEffect(movie.id) { preferredFailed = true }
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .shimmerEffect()
-                                )
-                            } else {
-                                ThumbnailFallback(title = movie.title)
-                            }
-                        }
-                    )
-                } else {
-                    // Placeholder when no thumbnail
-                    ThumbnailFallback(title = movie.title)
-                }
+                MoviePosterImage(
+                    movie = movie,
+                    preferFeatured = size == MovieCardSize.PORTRAIT,
+                    modifier = Modifier.fillMaxSize()
+                )
                 
                 // Duration Badge inside image
                 Box(
@@ -297,4 +245,67 @@ fun MovieCard(
             }
         }
     }
+}
+
+/**
+ * A movie's artwork, with the fallback chain every card needs: the locally cached thumbnail
+ * when downloaded, otherwise [Movie.featuredThumbnail] if [preferFeatured], otherwise
+ * [Movie.thumbnail] — and when that load fails, one retry with [Movie.thumbnail] before
+ * settling on the letter tile.
+ *
+ * featuredThumbnail holds scraped IMDb/Amazon poster URLs, and Amazon rotates them; roughly
+ * a tenth of ours now 404. Checking presence rather than validity let a dead poster win over
+ * a perfectly good Firebase thumbnail, so the retry is what keeps those cards from going blank.
+ * Shared by MovieCard and the Top 10 row so the fallback lives in one place.
+ */
+@Composable
+fun MoviePosterImage(
+    movie: Movie,
+    preferFeatured: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val localThumb = DownloadManager.getLocalThumbnailUri(movie.id)
+    val preferred: Any? = when {
+        localThumb != null -> localThumb
+        preferFeatured && !movie.featuredThumbnail.isNullOrEmpty() -> movie.featuredThumbnail
+        else -> movie.thumbnail
+    }
+
+    var preferredFailed by remember(movie.id) { mutableStateOf(false) }
+    val fallbackModel = movie.thumbnail?.takeIf { it.isNotEmpty() && it != preferred }
+    val imageModel: Any? = if (preferredFailed) fallbackModel else preferred
+
+    if (imageModel == null) {
+        ThumbnailFallback(title = movie.title)
+        return
+    }
+
+    SubcomposeAsyncImage(
+        model = ImageRequest.Builder(LocalContext.current)
+            .data(imageModel)
+            .crossfade(true)
+            .build(),
+        contentDescription = movie.title,
+        modifier = modifier,
+        contentScale = ContentScale.Crop,
+        loading = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .shimmerEffect()
+            )
+        },
+        error = {
+            if (!preferredFailed && fallbackModel != null) {
+                LaunchedEffect(movie.id) { preferredFailed = true }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .shimmerEffect()
+                )
+            } else {
+                ThumbnailFallback(title = movie.title)
+            }
+        }
+    )
 }
