@@ -50,17 +50,49 @@ object WeeklyTopTen {
     }
 
     /**
-     * The viewer's country as an upper-case ISO code: mobile network first, then SIM, then device
-     * locale. Needs no permission and makes no network call.
+     * The country the viewer is in right now, as an upper-case ISO code. Needs no permission and
+     * makes no network call.
      */
     fun detectCountry(context: Context): String? {
         val telephony = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-        return listOf(
-            telephony?.networkCountryIso,
-            telephony?.simCountryIso,
-            Locale.getDefault().country
-        ).firstNotNullOfOrNull { normalizeCountry(it) }
+        return resolveCountry(
+            network = telephony?.networkCountryIso,
+            timeZoneRegion = timeZoneRegion(TimeZone.getDefault().id),
+            sim = telephony?.simCountryIso,
+            locale = Locale.getDefault().country
+        )
     }
+
+    /**
+     * The first real country among the signals, most to least indicative of where the viewer is
+     * now:
+     *
+     * 1. **Network** — the cell network in use, so it follows the viewer when roaming.
+     * 2. **Timezone** — set automatically from wherever the phone is, and still present on
+     *    Wi-Fi-only phones and phones without a SIM, which have no network or SIM country.
+     * 3. **SIM** — the home country, which is wrong for a traveller.
+     * 4. **Locale** — the *language* setting, a last resort. Previously this came straight after
+     *    SIM, so a Philippine phone with no SIM running English (US) — a very common setup
+     *    there — was shown "United States".
+     */
+    fun resolveCountry(
+        network: String?,
+        timeZoneRegion: String?,
+        sim: String?,
+        locale: String?
+    ): String? = listOf(network, timeZoneRegion, sim, locale)
+        .firstNotNullOfOrNull { normalizeCountry(it) }
+
+    /**
+     * ISO country for a timezone ID, e.g. "Asia/Manila" -> "PH". UTC and Etc zones map to "001"
+     * (the world), which [normalizeCountry] rejects. android.icu is available from API 24.
+     */
+    private fun timeZoneRegion(timeZoneId: String): String? =
+        try {
+            android.icu.util.TimeZone.getRegion(timeZoneId)
+        } catch (e: IllegalArgumentException) {
+            null
+        }
 
     /**
      * An upper-case ISO 3166 code, or null if [code] is not a real country. Blank, unknown and

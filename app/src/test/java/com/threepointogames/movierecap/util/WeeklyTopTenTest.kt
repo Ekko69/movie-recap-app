@@ -142,4 +142,35 @@ class WeeklyTopTenTest {
         assertEquals(null, WeeklyTopTen.normalizeCountry(""))
         assertEquals(null, WeeklyTopTen.normalizeCountry(null))
     }
+    @Test
+    fun `Philippine phone with no SIM and English US language resolves to the Philippines`() {
+        // The reported bug: with no network or SIM country, detection fell through to the
+        // language setting and showed "United States". The timezone knows better.
+        assertEquals("PH", WeeklyTopTen.resolveCountry(network = "", timeZoneRegion = "PH", sim = "", locale = "US"))
+    }
+
+    @Test
+    fun `network country wins when there is one`() {
+        assertEquals("PH", WeeklyTopTen.resolveCountry(network = "ph", timeZoneRegion = "JP", sim = "us", locale = "US"))
+        // The Android emulator: a simulated US carrier on a host set to Manila time. The network
+        // is what the device claims to be on, so it wins — a real Philippine SIM reports "ph".
+        assertEquals("US", WeeklyTopTen.resolveCountry(network = "us", timeZoneRegion = "PH", sim = "us", locale = "US"))
+    }
+
+    @Test
+    fun `timezone beats the SIM so a traveller sees where they are, not where they are from`() {
+        // Filipino in Tokyo with no roaming network: SIM says home, timezone says here.
+        assertEquals("JP", WeeklyTopTen.resolveCountry(network = "", timeZoneRegion = "JP", sim = "ph", locale = "US"))
+    }
+
+    @Test
+    fun `a UTC timezone is not a country and is skipped`() {
+        // android.icu maps UTC and Etc zones to "001", the world.
+        assertEquals("PH", WeeklyTopTen.resolveCountry(network = "", timeZoneRegion = "001", sim = "ph", locale = "US"))
+    }
+
+    @Test
+    fun `nothing detected means global`() {
+        assertEquals(null, WeeklyTopTen.resolveCountry(network = "", timeZoneRegion = null, sim = "", locale = ""))
+    }
 }
