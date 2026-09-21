@@ -48,17 +48,23 @@ import com.threepointogames.movierecap.model.Movie
 // the posters were visibly smaller than the 140dp Top Picks cards on the same screen.
 private val PosterWidth = 150.dp
 private val PosterHeight = PosterWidth * 1.5f        // 2:3, the proportion of the scraped posters
-private val NumeralHeight = PosterHeight * 0.9f      // visible digit height, as in Netflix's row
+// Visible digit height as a fraction of the poster. The row started at 0.9, Netflix's
+// proportion; halved to 0.45 on request so the posters lead and the numerals support them.
+private const val NumeralScale = 0.45f
+private val NumeralHeight = PosterHeight * NumeralScale
 // A Roboto Black digit renders at ~0.72 of its font size (measured on device across the
 // full glyph height). Keeping NumeralHeight under PosterHeight keeps the digit's top inside
 // the row, clear of the title above it.
 private const val DigitToFontRatio = 0.72f
-private val SingleDigitSlot = PosterWidth * 0.49f    // how far the numeral shows left of the poster
+// The slots and stroke follow the numeral, not the poster: how much of a digit shows left of
+// the poster depends on how wide the digit is. Tied to the poster, halving the numerals would
+// have left them adrift in slots sized for digits twice as big.
+private val SingleDigitSlot = NumeralHeight * 0.363f // how far the numeral shows left of the poster
 // "10" needs far more room than one digit: Roboto's tabular "1" has a wide side-bearing, so
 // the "0" starts well past the single-digit slot. Too narrow and the "0" sits wholly behind
 // the poster and #10 reads as "1". This slot, with the tighter spacing below, shows the "1"
 // and about half the "0".
-private val DoubleDigitSlot = PosterWidth * 1.36f
+private val DoubleDigitSlot = NumeralHeight * 1.007f
 // Digit spacing in em so it scales with the numeral rather than staying fixed in sp.
 private val SingleDigitSpacing = (-0.027).em
 private val DoubleDigitSpacing = (-0.081).em
@@ -125,7 +131,7 @@ private fun TopTenItem(
     // Sized in dp rather than sp: the numeral is artwork, not reading text, and at a large
     // system font scale an sp numeral would swell past the poster and into its neighbour.
     val numeralFontSize = with(density) { (NumeralHeight / DigitToFontRatio).toSp() }
-    val strokeWidth = with(density) { (PosterWidth * 0.02f).toPx() }  // ~3dp at 150dp
+    val strokeWidth = with(density) { (NumeralHeight * 0.0148f).toPx() }  // stays in proportion to the digit
 
     Column(
         modifier = Modifier
