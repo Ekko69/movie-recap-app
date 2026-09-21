@@ -1,9 +1,21 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.gms.google-services")
 }
+
+// Release signing is read from local.properties, which is gitignored, so the keystore
+// passwords never enter the repository. With any value missing the release build is left
+// unsigned rather than failing, so debug and CI builds keep working without the key.
+val releaseSigning = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+val hasReleaseSigning = listOf(
+    "RELEASE_STORE_FILE", "RELEASE_STORE_PASSWORD", "RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD"
+).all { !releaseSigning.getProperty(it).isNullOrBlank() }
 
 android {
     namespace = "com.threepointogames.movierecap"
@@ -13,8 +25,8 @@ android {
         applicationId = "com.threepointogames.movierecap"
         minSdk = 24
         targetSdk = 35
-        versionCode = 17
-        versionName = "2.1"
+        versionCode = 18
+        versionName = "2.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -22,8 +34,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseSigning.getProperty("RELEASE_STORE_FILE"))
+                storePassword = releaseSigning.getProperty("RELEASE_STORE_PASSWORD")
+                keyAlias = releaseSigning.getProperty("RELEASE_KEY_ALIAS")
+                keyPassword = releaseSigning.getProperty("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
