@@ -183,6 +183,9 @@ fun DetailScreen(
         movie.videoURL
     }
     var isFullscreen by remember { mutableStateOf(false) }
+    // Fullscreen orientation preference, remembered for the life of the screen so it
+    // survives entering and leaving fullscreen.
+    var fullscreenLandscape by remember { mutableStateOf(true) }
     var isVideoVisible by remember { mutableStateOf(false) }
     var isPlayerPlaying by remember { mutableStateOf(false) }
     var showUnlockDialog by remember { mutableStateOf(false) }
@@ -350,6 +353,33 @@ fun DetailScreen(
 
     // ... [Fullscreen Dialog Code Omitted - Unchanged] ...
     if (isFullscreen) {
+        // Fullscreen used to stay in portrait, so a 16:9 video was letterboxed into a sliver
+        // barely larger than the inline player — "fullscreen" that wasn't. Rotating to
+        // landscape for the duration makes the video fill the long edge, with no cropping.
+        // The original orientation is restored on dispose, so backing out, or the screen
+        // going away, puts the activity back as it was.
+        val fullscreenActivity = context as? android.app.Activity
+
+        // Capture and restore the activity's own orientation exactly once, so leaving
+        // fullscreen by any route puts it back as it was.
+        DisposableEffect(Unit) {
+            val previousOrientation = fullscreenActivity?.requestedOrientation
+            onDispose {
+                fullscreenActivity?.requestedOrientation = previousOrientation
+                    ?: android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
+
+        // Landscape is the default because it makes a 16:9 recap far larger, but portrait
+        // fullscreen is still useful one-handed, so the viewer can switch.
+        LaunchedEffect(fullscreenLandscape) {
+            fullscreenActivity?.requestedOrientation = if (fullscreenLandscape) {
+                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            } else {
+                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            }
+        }
+
         androidx.compose.ui.window.Dialog(
             onDismissRequest = { isFullscreen = false },
             properties = androidx.compose.ui.window.DialogProperties(
@@ -357,6 +387,35 @@ fun DetailScreen(
                 decorFitsSystemWindows = false
             )
         ) {
+            // The activity handles rotation itself (configChanges in the manifest), so the
+            // dialog's window is NOT re-measured when the orientation flips — it keeps its
+            // old width and the screen behind shows through at the edges. Reading the
+            // configuration here ties this scope to orientation changes, and the SideEffect
+            // then resizes the existing window. Recreating the dialog instead (via `key`)
+            // also works visually but detaches the PlayerView's surface for good, leaving a
+            // black video, so the window is resized in place.
+            val currentOrientation = androidx.compose.ui.platform.LocalConfiguration.current.orientation
+            // In landscape the display cutout sits on a long edge, and the dialog window
+            // stops short of it by default — leaving a strip where the screen underneath
+            // shows through. Draw edge to edge instead.
+            val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent
+                as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            androidx.compose.runtime.SideEffect {
+                @Suppress("UNUSED_EXPRESSION") currentOrientation
+                dialogWindow?.let { win ->
+                    win.setLayout(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                        win.attributes = win.attributes.apply {
+                            layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams
+                                .LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                        }
+                    }
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -382,6 +441,30 @@ fun DetailScreen(
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
                         contentDescription = "Exit fullscreen",
+                        tint = Color.White
+                    )
+                }
+
+                // Orientation toggle. Landscape is the default since it makes the video far
+                // larger, but portrait fullscreen is easier one-handed, so let the viewer pick.
+                IconButton(
+                    onClick = { fullscreenLandscape = !fullscreenLandscape },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(16.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                        .zIndex(10f)
+                ) {
+                    Icon(
+                        painter = androidx.compose.ui.res.painterResource(
+                            id = com.threepointogames.movierecap.R.drawable.ic_screen_rotation
+                        ),
+                        contentDescription = if (fullscreenLandscape) {
+                            "Switch to portrait fullscreen"
+                        } else {
+                            "Switch to landscape fullscreen"
+                        },
                         tint = Color.White
                     )
                 }
@@ -438,10 +521,13 @@ fun DetailScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            // Hero Section (Video or Thumbnail)
+            // Hero Section (Video or Thumbnail). statusBarsPadding keeps the video clear of
+            // the status bar and camera cutout — it used to start at y=0, so on a notched
+            // phone the top of the frame sat behind the hardware.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .aspectRatio(16f / 9f)
                     .background(Color.Black)
             ) {
@@ -504,7 +590,6 @@ fun DetailScreen(
                     onClick = onBack,
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .statusBarsPadding()
                         .padding(16.dp)
                         .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                         .zIndex(10f)
