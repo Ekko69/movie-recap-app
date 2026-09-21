@@ -187,7 +187,6 @@ fun DetailScreen(
     var isPlayerPlaying by remember { mutableStateOf(false) }
     var showUnlockDialog by remember { mutableStateOf(false) }
     var shouldEnterFullscreenAfterAd by remember { mutableStateOf(false) }
-    var areControlsVisible by remember { mutableStateOf(true) }
 
     // Subtitle Sync State
     var rawSubtitleContent by remember { mutableStateOf<String?>(null) }
@@ -368,6 +367,24 @@ fun DetailScreen(
                     onFullscreenClick = { isFullscreen = false },
                     modifier = Modifier.fillMaxSize()
                 )
+
+                // Fullscreen had no back affordance at all: the only way out was the shrink
+                // icon inside the player controls, which auto-hides, or a system Back gesture.
+                IconButton(
+                    onClick = { isFullscreen = false },
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .statusBarsPadding()
+                        .padding(16.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                        .zIndex(10f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = "Exit fullscreen",
+                        tint = Color.White
+                    )
+                }
             }
         }
     }
@@ -432,7 +449,6 @@ fun DetailScreen(
                     VideoPlayer(
                         exoPlayer = exoPlayer,
                         onFullscreenClick = { isFullscreen = true },
-                        onControllerVisibilityChanged = { areControlsVisible = it },
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
@@ -477,28 +493,27 @@ fun DetailScreen(
                             )
                     )
 
-                    // Back Button Overlay
-                    val showBackButton = if (isVideoVisible) areControlsVisible else true
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = !isFullscreen && showBackButton,
-                        enter = androidx.compose.animation.fadeIn(),
-                        exit = androidx.compose.animation.fadeOut(),
-                        modifier = Modifier.zIndex(10f) // Ensure it stays on top of video surface
-                    ) {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier
-                                .statusBarsPadding()
-                                .padding(16.dp)
-                                .background(Color.Black.copy(alpha = 0.5f), CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ArrowBack,
-                                contentDescription = "Back",
-                                tint = Color.White
-                            )
-                        }
-                    }
+                }
+
+                // Back Button Overlay. This used to sit inside the else-branch above, so it
+                // rendered only over the thumbnail — once playback started the branch was gone
+                // and the screen had no visible way out at all, only the system Back gesture.
+                // It belongs to the hero, not to either state, and navigation is not a player
+                // control, so it does not hide with them.
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .statusBarsPadding()
+                        .padding(16.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                        .zIndex(10f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White
+                    )
                 }
             }
 
