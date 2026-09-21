@@ -400,6 +400,27 @@ fun DetailScreen(
             // shows through. Draw edge to edge instead.
             val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent
                 as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            // The window was inset by the status bar, so the player started below it and ran
+            // to the bottom edge — the video sat low rather than centred, with ~156px of
+            // black above it and none below. Hiding the system bars lets the player cover
+            // the whole screen, which centres the video and gets the clock and battery off
+            // the picture. Swiping brings the bars back temporarily.
+            DisposableEffect(dialogWindow) {
+                val decor = dialogWindow?.decorView
+                val controller = if (dialogWindow != null && decor != null) {
+                    androidx.core.view.WindowCompat.setDecorFitsSystemWindows(dialogWindow, false)
+                    androidx.core.view.WindowCompat.getInsetsController(dialogWindow, decor)
+                } else null
+                controller?.apply {
+                    hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                    systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat
+                        .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                }
+                onDispose {
+                    controller?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                }
+            }
+
             androidx.compose.runtime.SideEffect {
                 @Suppress("UNUSED_EXPRESSION") currentOrientation
                 dialogWindow?.let { win ->
