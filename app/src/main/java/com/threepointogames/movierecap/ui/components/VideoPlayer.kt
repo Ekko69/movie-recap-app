@@ -73,13 +73,16 @@ fun VideoPlayer(
                 onControllerVisibilityChanged(visibility == View.VISIBLE)
             })
 
-            // Configure Subtitles
+            // Configure Subtitles. The default 0.08 bottom fraction left multi-line captions
+            // running off the bottom of the screen in fullscreen, and sitting behind the
+            // playback control bar inline. 0.16 clears both, and keeps captions above the
+            // gesture bar when the fullscreen window draws edge to edge.
             playerView.subtitleView?.apply {
                 setApplyEmbeddedStyles(false) // Ignore styles from the file
                 setApplyEmbeddedFontSizes(false)
-                setBottomPaddingFraction(0.08f) // Raise slightly
+                setBottomPaddingFraction(0.16f)
                 // Ensure text wraps
-                setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * 1.1f) 
+                setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * 1.1f)
             }
         }
     )
