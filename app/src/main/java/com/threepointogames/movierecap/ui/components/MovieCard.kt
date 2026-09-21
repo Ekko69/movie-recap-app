@@ -43,6 +43,33 @@ enum class MovieCardSize {
     PORTRAIT    // Portrait size for Top Picks
 }
 
+/**
+ * Shown in place of artwork whenever a thumbnail is missing OR fails to load.
+ *
+ * Coil renders nothing by default on error, which previously left a flat coloured
+ * rectangle with the duration badge and download icon floating on top — visually
+ * indistinguishable from a rendering bug. Every async image in the app routes its
+ * `error` slot here so a failed load still reads as "a movie we couldn't draw".
+ */
+@Composable
+fun ThumbnailFallback(
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = title.take(1).uppercase(),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    }
+}
+
 @Composable
 fun MovieCard(
     movie: Movie,
@@ -62,9 +89,11 @@ fun MovieCard(
     }
     
     Card(
+        // Trailing padding used to live here, which worked for LazyRow but left grid
+        // cells inset 12dp on the right only (16dp left gutter vs 28dp right). Spacing
+        // is now owned by the parent list, where it belongs.
         modifier = modifier
             .width(cardWidth)
-            .padding(end = 12.dp)
             .clickable { onClick() },
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
@@ -117,22 +146,15 @@ fun MovieCard(
                                     .fillMaxSize()
                                     .shimmerEffect()
                             )
-                        }
+                        },
+                        // A broken/404/offline thumbnail previously rendered nothing, leaving a
+                        // bare surface-coloured box with the badges floating on it. Fall back to
+                        // the same tile used when no thumbnail URL exists at all.
+                        error = { ThumbnailFallback(title = movie.title) }
                     )
                 } else {
                     // Placeholder when no thumbnail
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                         Text(
-                             text = movie.title.take(1).uppercase(),
-                             style = MaterialTheme.typography.titleLarge,
-                             color = MaterialTheme.colorScheme.onPrimaryContainer
-                         )
-                    }
+                    ThumbnailFallback(title = movie.title)
                 }
                 
                 // Duration Badge inside image
@@ -184,6 +206,8 @@ fun MovieCard(
                     }
 
                     // Small icon button (bottom-left)
+                    // Was a bare clickable Box: no Button role for TalkBack, and focusable
+                    // even when downloaded/downloading, where the tap did nothing.
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
@@ -193,7 +217,11 @@ fun MovieCard(
                                 CircleShape
                             )
                             .size(28.dp)
-                            .clickable { if (!isDownloaded && !isDownloading) onDownloadClick(movie) },
+                            .clickable(
+                                enabled = !isDownloaded && !isDownloading,
+                                role = androidx.compose.ui.semantics.Role.Button,
+                                onClickLabel = "Download ${movie.title}"
+                            ) { onDownloadClick(movie) },
                         contentAlignment = Alignment.Center
                     ) {
                         val iconTint = when {
@@ -205,7 +233,13 @@ fun MovieCard(
                             painter = androidx.compose.ui.res.painterResource(
                                 id = com.threepointogames.movierecap.R.drawable.download_white
                             ),
-                            contentDescription = "Download",
+                            // State-aware so TalkBack doesn't announce "Download" for a
+                            // movie that is already downloaded.
+                            contentDescription = when {
+                                isDownloaded -> "Downloaded"
+                                isDownloading -> "Downloading, ${progress ?: 0} percent"
+                                else -> "Download"
+                            },
                             modifier = Modifier.size(16.dp),
                             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(iconTint)
                         )

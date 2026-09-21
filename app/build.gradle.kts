@@ -56,6 +56,10 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-process:2.6.2")
     
     // Compose
+    // activity-compose was previously only on the classpath transitively (via
+    // navigation-compose); declared explicitly since we use ComponentActivity,
+    // setContent and BackHandler directly.
+    implementation("androidx.activity:activity-compose:1.7.1")
     implementation("androidx.compose.ui:ui:1.4.3")
     implementation("androidx.compose.ui:ui-graphics:1.4.3")
     implementation("androidx.compose.ui:ui-tooling-preview:1.4.3")

@@ -73,9 +73,15 @@ fun DownloadButton(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
+            // Taps were silently swallowed mid-download while the button still looked
+            // pressable. Disable it for real, with on-brand disabled colours so the
+            // "Downloaded" success state keeps its green treatment.
+            enabled = !isDownloading,
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = if (isDownloaded) Color(0xFF1E3A2E) else Color.Transparent,
-                contentColor = Color(0xFF4ADE80)
+                contentColor = Color(0xFF4ADE80),
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = Color(0xFF4ADE80).copy(alpha = 0.5f)
             ),
             border = BorderStroke(
                 1.dp,
@@ -96,9 +102,12 @@ fun DownloadButton(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
+                    // The bare "45%" read as a rating or file size next to the glyph, and
+                    // duplicated the bar 4dp below. The label now carries state, the bar
+                    // carries proportion — one representation each.
                     text = when {
                         isDownloaded -> "Downloaded"
-                        isDownloading -> "${progress}%"
+                        isDownloading -> "Downloading"
                         else -> "Download"
                     },
                     fontSize = 14.sp,

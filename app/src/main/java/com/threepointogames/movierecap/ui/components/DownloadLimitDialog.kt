@@ -44,12 +44,14 @@ import androidx.compose.ui.window.DialogProperties
 import com.threepointogames.movierecap.R
 import com.threepointogames.movierecap.util.PurchaseManager
 
-private val Purple = Color(0xFF6D28D9)
-private val PurpleLight = Color(0xFFEDE9FE)
-private val PurpleGradientStart = Color(0xFF8B5CF6)
-private val PurpleGradientEnd = Color(0xFF5B21B6)
-private val TextDark = Color(0xFF111827)
-private val TextMuted = Color(0xFF6B7280)
+// Shared paywall tokens — see ui/theme/Color.kt
+private val Purple = com.threepointogames.movierecap.ui.theme.PaywallViolet
+private val PurpleLight = com.threepointogames.movierecap.ui.theme.PaywallVioletLight
+private val PurpleGradientStart = com.threepointogames.movierecap.ui.theme.PaywallVioletGradientStart
+private val PurpleGradientEnd = com.threepointogames.movierecap.ui.theme.PaywallVioletGradientEnd
+private val TextDark = com.threepointogames.movierecap.ui.theme.PaywallTextDark
+private val TextMuted = com.threepointogames.movierecap.ui.theme.PaywallTextMuted
+private val BorderGray = com.threepointogames.movierecap.ui.theme.PaywallBorderGray
 
 @Composable
 fun DownloadLimitDialog(
@@ -168,14 +170,14 @@ fun DownloadLimitDialog(
                             modifier = Modifier
                                 .width(1.dp)
                                 .height(72.dp)
-                                .background(Color(0xFFE5E7EB))
+                                .background(BorderGray)
                         )
                         FeatureItem(R.drawable.ic_download, "High Quality\nDownloads")
                         Box(
                             modifier = Modifier
                                 .width(1.dp)
                                 .height(72.dp)
-                                .background(Color(0xFFE5E7EB))
+                                .background(BorderGray)
                         )
                         FeatureItem(R.drawable.ic_phone_outline, "Watch Offline\nAnytime")
                     }

@@ -66,9 +66,47 @@ fun DownloadsScreen(
         }
     }
     var showUpgradeDialog by remember { mutableStateOf(false) }
+    // Deleting used to fire on a single un-confirmed tap, destroying a file the user
+    // spent mobile data to acquire, with no undo.
+    var pendingDelete by remember { mutableStateOf<Movie?>(null) }
 
     val context = LocalContext.current
     val activity = context as? Activity
+
+    pendingDelete?.let { target ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    "Delete download?",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    "\"${target.title}\" will be removed from this device. " +
+                        "You can download it again, which will use mobile data.",
+                    color = Color.LightGray,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    DownloadManager.deleteDownload(target.id)
+                    pendingDelete = null
+                }) {
+                    Text("Delete", color = Color(0xFFE05252), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pendingDelete = null }) {
+                    Text("Keep", color = Color.LightGray)
+                }
+            }
+        )
+    }
 
     if (showUpgradeDialog) {
         DownloadLimitDialog(
@@ -189,7 +227,7 @@ fun DownloadsScreen(
                     DownloadedMovieRow(
                         movie = movie,
                         onPlay = { onMovieClick(movie) },
-                        onDelete = { DownloadManager.deleteDownload(movie.id) }
+                        onDelete = { pendingDelete = movie }
                     )
                     Spacer(Modifier.height(8.dp))
                 }
@@ -263,9 +301,11 @@ private fun DownloadedMovieRow(
         Spacer(Modifier.width(6.dp))
         IconButton(
             onClick = onDelete,
+            // Was 36dp, under the 44-48dp minimum touch target — which is how a
+            // destructive action gets mis-tapped in the first place.
             modifier = Modifier
                 .background(Color(0xFF2A1A1A), RoundedCornerShape(8.dp))
-                .size(36.dp)
+                .size(44.dp)
         ) {
             Icon(
                 Icons.Default.Delete,

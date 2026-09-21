@@ -72,7 +72,9 @@ fun MovieSection(
         }
         
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            // Was MovieCard's own end-padding; moved here so grids can space their own cells.
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (isInfinite) {
                  items(

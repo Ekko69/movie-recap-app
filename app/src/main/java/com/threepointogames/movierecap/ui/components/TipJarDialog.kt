@@ -41,11 +41,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.threepointogames.movierecap.util.PurchaseManager
 
-private val Purple = Color(0xFF6D28D9)
-private val PurpleLight = Color(0xFFEDE9FE)
-private val TextDark = Color(0xFF111827)
-private val TextMuted = Color(0xFF6B7280)
-private val BorderGray = Color(0xFFE5E7EB)
+// Shared paywall tokens — see ui/theme/Color.kt
+private val Purple = com.threepointogames.movierecap.ui.theme.PaywallViolet
+private val PurpleLight = com.threepointogames.movierecap.ui.theme.PaywallVioletLight
+private val TextDark = com.threepointogames.movierecap.ui.theme.PaywallTextDark
+private val TextMuted = com.threepointogames.movierecap.ui.theme.PaywallTextMuted
+private val BorderGray = com.threepointogames.movierecap.ui.theme.PaywallBorderGray
 
 /** A single tip tier. [productId] must be one of [PurchaseManager.TIP_PRODUCT_IDS]. */
 private data class TipTier(val productId: String, val emoji: String, val label: String)

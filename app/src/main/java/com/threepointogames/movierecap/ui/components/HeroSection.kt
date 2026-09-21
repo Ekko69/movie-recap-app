@@ -17,7 +17,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 import com.threepointogames.movierecap.model.Movie
 
 @Composable
@@ -31,11 +33,20 @@ fun HeroSection(
             .height(450.dp)
     ) {
         // 1. Background Image
-        AsyncImage(
-            model = movie.featuredThumbnail ?: movie.thumbnail,
+        // Was a bare AsyncImage with no placeholder or error slot, so a slow or failed
+        // load left a 450dp black void with the title and CTA floating on it.
+        SubcomposeAsyncImage(
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(movie.featuredThumbnail ?: movie.thumbnail)
+                .crossfade(true)
+                .build(),
             contentDescription = movie.title,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            loading = {
+                Box(modifier = Modifier.fillMaxSize().shimmerEffect())
+            },
+            error = { ThumbnailFallback(title = movie.title) }
         )
 
         // 2. Gradient Overlay

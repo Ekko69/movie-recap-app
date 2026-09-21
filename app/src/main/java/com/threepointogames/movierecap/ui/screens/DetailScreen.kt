@@ -436,58 +436,46 @@ fun DetailScreen(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    // Show Thumbnail if not playing
+                    // Show Thumbnail if not playing.
+                    // This `if` was previously nested inside an identical `if`, which made the
+                    // else-branch placeholder unreachable: a movie with no thumbnail rendered a
+                    // pure black hero, and the gradient overlay was skipped with it.
                     if (!movie.thumbnail.isNullOrEmpty()) {
-                        // Show Thumbnail if not playing
-                        if (!movie.thumbnail.isNullOrEmpty()) {
-                            SubcomposeAsyncImage(
-                                model = ImageRequest.Builder(LocalContext.current)
-                                    .data(movie.thumbnail)
-                                    .crossfade(true)
-                                    .build(),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
-                                loading = {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .shimmerEffect()
-                                    )
-                                }
-                            )
-                        } else {
-                            // Placeholder
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color.DarkGray),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.PlayArrow,
-                                    contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.5f),
-                                    modifier = Modifier.size(64.dp)
+                        SubcomposeAsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(movie.thumbnail)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            loading = {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .shimmerEffect()
                                 )
-                            }
-                        }
-
-                        // Gradient Overlay for smooth transition to UI
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(
-                                            Color.Transparent,
-                                            MaterialTheme.colorScheme.background
-                                        ),
-                                        startY = 300f
-                                    )
-                                )
+                            },
+                            error = { DetailThumbnailFallback() }
                         )
+                    } else {
+                        DetailThumbnailFallback()
                     }
+
+                    // Gradient Overlay for smooth transition to UI
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        MaterialTheme.colorScheme.background
+                                    ),
+                                    startY = 300f
+                                )
+                            )
+                    )
 
                     // Back Button Overlay
                     val showBackButton = if (isVideoVisible) areControlsVisible else true
@@ -811,6 +799,15 @@ fun DetailScreen(
                                  commentText = ""
                                  replyingTo = null
                                  comments = repository.getComments(movie.id)
+                             } else {
+                                 // Failure was previously swallowed: the spinner stopped, the
+                                 // text stayed, nothing was said, and users re-tapped Send and
+                                 // double-posted.
+                                 android.widget.Toast.makeText(
+                                     context,
+                                     "Couldn't post your comment. Check your connection and try again.",
+                                     android.widget.Toast.LENGTH_LONG
+                                 ).show()
                              }
                              isPosting = false
                         }
@@ -1000,6 +997,24 @@ fun DetailScreen(
     }
 
 }
+}
+
+/** Hero artwork stand-in when the detail thumbnail is missing or fails to load. */
+@Composable
+private fun DetailThumbnailFallback() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.DarkGray),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.PlayArrow,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.5f),
+            modifier = Modifier.size(64.dp)
+        )
+    }
 }
 
 // Helper function to shift Subtitle timestamps (VTT uses . and SRT uses ,)

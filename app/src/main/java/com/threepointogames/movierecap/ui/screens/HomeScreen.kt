@@ -66,7 +66,8 @@ fun HomeScreen(
     onSeeAllClick: () -> Unit,
     onCategorySeeAllClick: (String) -> Unit,
     onDownloadsSeeAllClick: () -> Unit,
-    isLoading: Boolean = true
+    isLoading: Boolean = true,
+    onRetry: () -> Unit = {}
 ) {
     // Extract unique categories from all movies and sort with "Top Picks" first
     // Deduplicate movies into categories (Smart Distribution)
@@ -111,6 +112,13 @@ fun HomeScreen(
     var showRemoveAdsDialog by remember { mutableStateOf(false) }
     var showTipJarDialog by remember { mutableStateOf(false) }
     var showDownloadLimitDialogFor by remember { mutableStateOf<Movie?>(null) }
+
+    // System Back closes search instead of leaving Home. Without this the app had no
+    // BackHandler at all, so pressing Back while searching popped the whole activity.
+    androidx.activity.compose.BackHandler(enabled = isSearchActive) {
+        isSearchActive = false
+        searchQuery = ""
+    }
 
     // Analytics: Log Screen View
     val context = LocalContext.current
@@ -223,7 +231,8 @@ fun HomeScreen(
         OfflineHomeScreen(
             downloadedMovies = downloadedMovies,
             onMovieClick = onMovieClick,
-            onDownloadsSeeAllClick = onDownloadsSeeAllClick
+            onDownloadsSeeAllClick = onDownloadsSeeAllClick,
+            onRetry = onRetry
         )
     } else {
         Scaffold(
@@ -609,7 +618,8 @@ fun HomeScreen(
 private fun OfflineHomeScreen(
     downloadedMovies: List<com.threepointogames.movierecap.model.Movie>,
     onMovieClick: (com.threepointogames.movierecap.model.Movie) -> Unit,
-    onDownloadsSeeAllClick: () -> Unit
+    onDownloadsSeeAllClick: () -> Unit,
+    onRetry: () -> Unit = {}
 ) {
     androidx.compose.foundation.layout.Column(
         modifier = Modifier
@@ -622,19 +632,32 @@ private fun OfflineHomeScreen(
         Spacer(Modifier.height(40.dp))
         Text("📡", fontSize = 48.sp)
         Spacer(Modifier.height(12.dp))
+        // This screen shows for ANY load failure, not just a dead network — the old copy
+        // blamed the user's connection for server and parse errors too, and gave them
+        // nothing to do about it.
         Text(
-            "No internet connection",
+            "We couldn't load movies",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "Connect to the internet to browse movies.",
+            "Check your connection and try again.",
             fontSize = 13.sp,
             color = Color.Gray,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
+        Spacer(Modifier.height(20.dp))
+        androidx.compose.material3.Button(
+            onClick = onRetry,
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary
+            ),
+            shape = RoundedCornerShape(24.dp)
+        ) {
+            Text("Retry", fontWeight = FontWeight.Bold, color = Color.White)
+        }
 
         if (downloadedMovies.isNotEmpty()) {
             Spacer(Modifier.height(32.dp))

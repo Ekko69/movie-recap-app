@@ -48,8 +48,11 @@ class MainActivity : ComponentActivity() {
                 // Load and shuffle ONCE
                 var allMovies by remember { mutableStateOf<List<Movie>>(emptyList()) }
                 var isLoadingMovies by remember { mutableStateOf(true) }
+                // Bumping this re-runs the load, which is what makes Retry possible.
+                var loadAttempt by remember { mutableStateOf(0) }
 
-                androidx.compose.runtime.LaunchedEffect(Unit) {
+                androidx.compose.runtime.LaunchedEffect(loadAttempt) {
+                    isLoadingMovies = true
                     try {
                         val loaded = repository.getMovies().shuffled()
                         allMovies = loaded
@@ -81,7 +84,8 @@ class MainActivity : ComponentActivity() {
                             },
                             onDownloadsSeeAllClick = {
                                 navController.navigate("downloads")
-                            }
+                            },
+                            onRetry = { loadAttempt++ }
                         )
                     }
                     composable("details") {
