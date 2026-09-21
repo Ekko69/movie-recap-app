@@ -2,6 +2,13 @@ package com.threepointogames.movierecap.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +33,6 @@ import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +54,7 @@ private val SingleDigitSlot = 58.dp        // how far the numeral shows left of 
 // the "0" starts well past 100dp. At 100dp the "0" sat wholly behind the poster and #10 read
 // as "1". This slot, with tighter digit spacing below, shows the "1" and about half the "0".
 private val DoubleDigitSlot = 160.dp
+private val PosterShape = RoundedCornerShape(8.dp)
 
 /**
  * Netflix-style Top 10 row: a large outlined numeral behind each portrait poster.
@@ -112,70 +119,111 @@ private fun TopTenItem(
     val numeralFontSize = with(density) { (NumeralHeight / DigitToFontRatio).toSp() }
     val strokeWidth = with(density) { 2.5.dp.toPx() }
 
-    Box(
+    Column(
         modifier = Modifier
             .width(slot + PosterWidth)
-            .height(PosterHeight)
-            .semantics(mergeDescendants = true) {
-                contentDescription = "Number $rank, ${movie.title}"
+            // The whole item — numeral, poster and title — is one tap target. clickable comes
+            // before clearAndSetSemantics so its click action survives; the clear then replaces
+            // what the children would have announced ("1", the poster's own title, the badge,
+            // the title again) with one label.
+            .clickable(onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = buildString {
+                    append("Number $rank, ${movie.title}")
+                    if (isRecentlyAdded) append(", recently added")
+                }
+                role = Role.Button
+                onClick { onClick(); true }
             }
     ) {
-        // Outline only, so the dark background shows through the strokes; the poster, drawn
-        // after it, hides the numeral's right side.
-        Text(
-            text = rank.toString(),
-            style = TextStyle(
-                color = Color.White,
-                fontSize = numeralFontSize,
-                fontWeight = FontWeight.Black,
-                letterSpacing = if (rank >= 10) (-18).sp else (-6).sp,
-                drawStyle = Stroke(width = strokeWidth),
-                platformStyle = PlatformTextStyle(includeFontPadding = false)
-            ),
-            // The text box is taller than the item (line height exceeds the digit height), so
-            // aligning the box let the Box clamp it and the digits spilled 24dp below the
-            // poster into the next section. Measure at natural size and place the baseline —
-            // where a digit's bottom sits — exactly on the poster's bottom edge instead.
-            modifier = Modifier.layout { measurable, constraints ->
-                val placeable = measurable.measure(Constraints())
-                val baseline = placeable[LastBaseline]
-                layout(constraints.maxWidth, constraints.maxHeight) {
-                    placeable.place(x = (-4).dp.roundToPx(), y = constraints.maxHeight - baseline)
-                }
-            }
-        )
-
         Box(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .width(PosterWidth)
+                .fillMaxWidth()
                 .height(PosterHeight)
-                .clip(RoundedCornerShape(6.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .clickable(onClick = onClick)
         ) {
-            MoviePosterImage(
-                movie = movie,
-                preferFeatured = true,
-                modifier = Modifier.fillMaxSize()
+            // Outline only, so the dark background shows through the strokes; the poster, drawn
+            // after it, hides the numeral's right side.
+            Text(
+                text = rank.toString(),
+                style = TextStyle(
+                    color = Color.White,
+                    fontSize = numeralFontSize,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = if (rank >= 10) (-18).sp else (-6).sp,
+                    drawStyle = Stroke(width = strokeWidth),
+                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                ),
+                // The text box is taller than the item (line height exceeds the digit height), so
+                // aligning the box let the Box clamp it and the digits spilled 24dp below the
+                // poster into the next section. Measure at natural size and place the baseline —
+                // where a digit's bottom sits — exactly on the poster's bottom edge instead.
+                modifier = Modifier.layout { measurable, constraints ->
+                    val placeable = measurable.measure(Constraints())
+                    val baseline = placeable[LastBaseline]
+                    layout(constraints.maxWidth, constraints.maxHeight) {
+                        placeable.place(x = (-4).dp.roundToPx(), y = constraints.maxHeight - baseline)
+                    }
+                }
             )
 
-            if (isRecentlyAdded) {
-                Text(
-                    text = "Recently Added",
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 8.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primary,
-                            RoundedCornerShape(4.dp)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
+            // Same frame as every other card in the app: a 1dp pink-to-purple gradient border.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .width(PosterWidth)
+                    .height(PosterHeight)
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                com.threepointogames.movierecap.ui.theme.GomoPrimaryPink,
+                                com.threepointogames.movierecap.ui.theme.Purple40
+                            )
+                        ),
+                        shape = PosterShape
+                    )
+                    .clip(PosterShape)
+                    .background(MaterialTheme.colorScheme.surface)
+            ) {
+                MoviePosterImage(
+                    movie = movie,
+                    preferFeatured = true,
+                    modifier = Modifier.fillMaxSize()
                 )
+
+                if (isRecentlyAdded) {
+                    Text(
+                        text = "Recently Added",
+                        color = Color.White,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 8.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primary,
+                                RoundedCornerShape(4.dp)
+                            )
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
             }
         }
+
+        // Title under the poster only, not under the numeral — matching the portrait cards.
+        Text(
+            text = movie.title,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp
+            ),
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.End)
+                .width(PosterWidth)
+                .padding(top = 8.dp)
+        )
     }
 }

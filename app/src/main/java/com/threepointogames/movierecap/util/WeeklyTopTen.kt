@@ -11,9 +11,9 @@ import java.util.TimeZone
  * Picks the home screen's weekly Top 10.
  *
  * The app has no aggregated viewing data — watch history never leaves the device — so this is
- * a random selection, not a popularity ranking, and the row is titled as "picks" accordingly.
- * The randomness is seeded by (week, country): everyone in a country sees the same ten for the
- * whole week, across restarts and devices, and the list rotates every Monday.
+ * a random selection, not a popularity ranking. The randomness is seeded by (week, country):
+ * everyone in a country sees the same ten for the whole week, across restarts and devices, and
+ * the list rotates every Monday. When no country resolves, everyone shares one global list.
  */
 object WeeklyTopTen {
     private const val DAY_MS = 86_400_000L
@@ -59,15 +59,23 @@ object WeeklyTopTen {
             telephony?.networkCountryIso,
             telephony?.simCountryIso,
             Locale.getDefault().country
-        ).firstOrNull { !it.isNullOrBlank() }?.uppercase(Locale.ROOT)
+        ).firstNotNullOfOrNull { normalizeCountry(it) }
     }
 
+    /**
+     * An upper-case ISO 3166 code, or null if [code] is not a real country. Blank, unknown and
+     * non-country codes all count as "not detected" and fall back to the global list — without
+     * this, "ZZ" displayed as "Unknown Region" and "EU" as "European Union" in the title.
+     */
+    fun normalizeCountry(code: String?): String? =
+        code?.trim()?.uppercase(Locale.ROOT)?.takeIf { it in ISO_COUNTRIES }
+
+    private val ISO_COUNTRIES: Set<String> = Locale.getISOCountries().toSet()
+
     fun title(countryCode: String?): String {
-        val name = countryCode
-            ?.let { Locale("", it).getDisplayCountry(Locale.ENGLISH) }
-            ?.takeIf { it.isNotBlank() && !it.equals(countryCode, ignoreCase = true) }
-            ?: return "Top 10 Picks This Week"
-        val article = if (countryCode in TAKES_THE) "the " else ""
-        return "Top 10 Picks in $article$name This Week"
+        val code = normalizeCountry(countryCode) ?: return "Top 10 Global Movie Recaps This Week"
+        val name = Locale("", code).getDisplayCountry(Locale.ENGLISH)
+        val article = if (code in TAKES_THE) "the " else ""
+        return "Top 10 Movie Recaps in $article$name This Week"
     }
 }

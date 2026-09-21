@@ -3,7 +3,6 @@ package com.threepointogames.movierecap.util
 import com.threepointogames.movierecap.model.Movie
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.TimeZone
 
@@ -112,16 +111,35 @@ class WeeklyTopTenTest {
     }
 
     @Test
-    fun `title uses the definite article where English needs it`() {
-        assertEquals("Top 10 Picks in the Philippines This Week", WeeklyTopTen.title("PH"))
-        assertEquals("Top 10 Picks in the United States This Week", WeeklyTopTen.title("US"))
-        assertEquals("Top 10 Picks in Japan This Week", WeeklyTopTen.title("JP"))
+    fun `title names the country with the definite article where English needs it`() {
+        assertEquals("Top 10 Movie Recaps in the Philippines This Week", WeeklyTopTen.title("PH"))
+        assertEquals("Top 10 Movie Recaps in the United States This Week", WeeklyTopTen.title("US"))
+        assertEquals("Top 10 Movie Recaps in Japan This Week", WeeklyTopTen.title("JP"))
     }
 
     @Test
-    fun `title falls back when no country resolves`() {
-        assertEquals("Top 10 Picks This Week", WeeklyTopTen.title(null))
-        // An unknown code must not produce "Top 10 Picks in ZZ This Week"
-        assertTrue(!WeeklyTopTen.title("ZZ").contains("ZZ"))
+    fun `title accepts lower-case codes as the telephony APIs return them`() {
+        assertEquals("Top 10 Movie Recaps in the Philippines This Week", WeeklyTopTen.title("ph"))
+    }
+
+    @Test
+    fun `title falls back to global when no country is detected`() {
+        val global = "Top 10 Global Movie Recaps This Week"
+        assertEquals(global, WeeklyTopTen.title(null))
+        assertEquals(global, WeeklyTopTen.title(""))
+        // Assert the exact output: these previously rendered as "…in Unknown Region…" and
+        // "…in European Union…", which a check for the absence of the code itself missed.
+        assertEquals(global, WeeklyTopTen.title("ZZ"))
+        assertEquals(global, WeeklyTopTen.title("EU"))
+        assertEquals(global, WeeklyTopTen.title("QQ"))
+    }
+
+    @Test
+    fun `normalizeCountry keeps real ISO codes and rejects the rest`() {
+        assertEquals("PH", WeeklyTopTen.normalizeCountry(" ph "))
+        assertEquals(null, WeeklyTopTen.normalizeCountry("ZZ"))
+        assertEquals(null, WeeklyTopTen.normalizeCountry("EU"))
+        assertEquals(null, WeeklyTopTen.normalizeCountry(""))
+        assertEquals(null, WeeklyTopTen.normalizeCountry(null))
     }
 }
