@@ -23,6 +23,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -122,13 +127,23 @@ fun MovieCard(
             ) {
                 // Determine which image to show — prefer local cached file when downloaded
                 val localThumb = DownloadManager.getLocalThumbnailUri(movie.id)
-                val imageModel: Any? = if (localThumb != null) {
+                val preferred: Any? = if (localThumb != null) {
                     localThumb
                 } else if (size == MovieCardSize.PORTRAIT && !movie.featuredThumbnail.isNullOrEmpty()) {
                     movie.featuredThumbnail
                 } else {
                     movie.thumbnail
                 }
+
+                // featuredThumbnail holds scraped IMDb/Amazon poster URLs, and Amazon rotates
+                // them — roughly a tenth of ours now 404. The old check tested presence, not
+                // validity, so a dead poster won over a perfectly good Firebase thumbnail and
+                // the card fell straight through to the letter tile. Retry the movie's own
+                // thumbnail once before giving up.
+                var preferredFailed by remember(movie.id) { mutableStateOf(false) }
+                val fallbackModel = movie.thumbnail
+                    ?.takeIf { it.isNotEmpty() && it != preferred }
+                val imageModel: Any? = if (preferredFailed) fallbackModel else preferred
 
                 if (imageModel != null) {
 
@@ -148,9 +163,20 @@ fun MovieCard(
                             )
                         },
                         // A broken/404/offline thumbnail previously rendered nothing, leaving a
-                        // bare surface-coloured box with the badges floating on it. Fall back to
-                        // the same tile used when no thumbnail URL exists at all.
-                        error = { ThumbnailFallback(title = movie.title) }
+                        // bare surface-coloured box with the badges floating on it. Try the
+                        // movie's own thumbnail first, then the tile used when no URL exists.
+                        error = {
+                            if (!preferredFailed && fallbackModel != null) {
+                                LaunchedEffect(movie.id) { preferredFailed = true }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .shimmerEffect()
+                                )
+                            } else {
+                                ThumbnailFallback(title = movie.title)
+                            }
+                        }
                     )
                 } else {
                     // Placeholder when no thumbnail
