@@ -83,6 +83,8 @@ import com.threepointogames.movierecap.util.UserManager
 import com.threepointogames.movierecap.data.MovieRepository
 import com.threepointogames.movierecap.ui.components.DownloadButton
 import com.threepointogames.movierecap.util.DownloadManager
+import com.threepointogames.movierecap.util.PlaybackProgressManager
+import com.threepointogames.movierecap.util.ResumeRules
 
 @Composable
 fun DetailScreen(
@@ -198,6 +200,13 @@ fun DetailScreen(
     var videoEndedSignal by remember { mutableStateOf(0) }
     var endInterstitialShown by remember { mutableStateOf(false) }
 
+    // Resume playback: the saved position for this movie, re-read whenever the store changes.
+    val progressRevision = PlaybackProgressManager.revision
+    val savedProgress = remember(movie.id, progressRevision) {
+        PlaybackProgressManager.get(context, movie.id)
+    }
+    val canResume = ResumeRules.isResumable(savedProgress)
+
     // Subtitle Sync State
     var rawSubtitleContent by remember { mutableStateOf<String?>(null) }
     var subtitleDefMimeType by remember { mutableStateOf(MimeTypes.TEXT_VTT) }
@@ -210,21 +219,6 @@ fun DetailScreen(
             com.threepointogames.movierecap.util.FavoritesManager.isFavorite(context, movie.id)
     }
 
-    // Comments State
-    var comments by remember { mutableStateOf<List<Comment>>(emptyList()) }
-    var isLoadingComments by remember { mutableStateOf(true) }
-    var commentText by remember { mutableStateOf("") }
-    var isPosting by remember { mutableStateOf(false) }
-    var replyingTo by remember { mutableStateOf<Comment?>(null) } // State for reply context
-    val userName = remember { UserManager.getUsername(context) }
-    val repository = remember { MovieRepository(context) }
-
-    // Fetch Comments
-    LaunchedEffect(movie.id) {
-        isLoadingComments = true
-        comments = repository.getComments(movie.id)
-        isLoadingComments = false
-    }
 
     // Initialize ExoPlayer with AudioAttributes
     val exoPlayer = remember {
@@ -259,6 +253,8 @@ fun DetailScreen(
                                 movie.title,
                                 movie.duration
                             )
+                            // Finished: nothing left to resume.
+                            PlaybackProgressManager.clear(context, movie.id)
                             videoEndedSignal++
                         }
                     }
@@ -342,6 +338,15 @@ fun DetailScreen(
         }
     }
 
+    // Persists the current position once playback has actually started (so merely opening
+    // the screen never overwrites a saved position with 0). Finished positions clear it.
+    fun saveProgress() {
+        if (!isVideoVisible) return
+        val duration = exoPlayer.duration
+        if (duration <= 0L || duration == C.TIME_UNSET) return
+        PlaybackProgressManager.save(context, movie.id, exoPlayer.currentPosition, duration)
+    }
+
     // Lifecycle Management (Auto-Pause on Minimize)
     val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -349,12 +354,14 @@ fun DetailScreen(
             if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
                 isPlayerPlaying = false
                 exoPlayer.pause()
+                saveProgress()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
 
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            saveProgress()
             exoPlayer.release()
         }
     }
@@ -363,9 +370,12 @@ fun DetailScreen(
     val firedProgressMilestones = remember(movie.id) { mutableSetOf<Int>() }
     LaunchedEffect(isVideoVisible) {
         if (!isVideoVisible) return@LaunchedEffect
+        var tick = 0
         while (true) {
             kotlinx.coroutines.delay(1000)
             if (!exoPlayer.isPlaying) continue
+            // Save the resume position roughly every 5 seconds of playback.
+            if (++tick % 5 == 0) saveProgress()
             val duration = exoPlayer.duration
             if (duration <= 0L || duration == C.TIME_UNSET) continue
             val percent = (exoPlayer.currentPosition * 100 / duration).toInt()
@@ -403,12 +413,22 @@ fun DetailScreen(
         com.threepointogames.movierecap.util.AdManager.showInterstitial(activity) {}
     }
 
-    // Starts playback for real: analytics, watch history, grace counter.
-    fun beginPlayback(enterFullscreen: Boolean) {
+    // Starts playback for real: analytics, watch history, grace counter. With [resumeFromMs]
+    // it continues a previous session instead: seeks there, and neither counts as a new video
+    // start for the grace period nor logs video_start (resume_playback is logged instead).
+    fun beginPlayback(enterFullscreen: Boolean, resumeFromMs: Long? = null) {
         playbackWasGraceFree =
             com.threepointogames.movierecap.util.AdGateManager.isInGracePeriod(context)
-        com.threepointogames.movierecap.util.AdGateManager.recordVideoStart(context)
-        com.threepointogames.movierecap.util.AnalyticsManager.logVideoStart(movie.id, movie.title)
+        if (resumeFromMs != null) {
+            exoPlayer.seekTo(resumeFromMs)
+            com.threepointogames.movierecap.util.AnalyticsManager.logResumePlayback(
+                movie.id,
+                resumeFromMs / 1000
+            )
+        } else {
+            com.threepointogames.movierecap.util.AdGateManager.recordVideoStart(context)
+            com.threepointogames.movierecap.util.AnalyticsManager.logVideoStart(movie.id, movie.title)
+        }
         com.threepointogames.movierecap.util.WatchHistoryManager.saveMovieId(context, movie.id)
         isVideoVisible = true
         isPlayerPlaying = true
@@ -417,7 +437,14 @@ fun DetailScreen(
 
     // Watch Now / Fullscreen entry point: gate with the unlock dialog + rewarded ad unless
     // the user is still in the new-user grace period (or ad-free, where no rewarded ad loads).
-    fun requestPlayback(enterFullscreen: Boolean) {
+    // Resuming a movie with saved progress skips the gate: the user already unlocked it.
+    // [allowResume] = false is "Start over", which plays from 0 under the normal gating rules.
+    fun requestPlayback(enterFullscreen: Boolean, allowResume: Boolean = true) {
+        val resumeFrom = savedProgress?.positionMs
+        if (allowResume && canResume && resumeFrom != null) {
+            beginPlayback(enterFullscreen, resumeFromMs = resumeFrom)
+            return
+        }
         val gated = !com.threepointogames.movierecap.util.PurchaseManager.isAdFree &&
             !com.threepointogames.movierecap.util.AdGateManager.isInGracePeriod(context) &&
             com.threepointogames.movierecap.util.AdManager.isRewardedAdReady()
@@ -430,146 +457,13 @@ fun DetailScreen(
         }
     }
 
-    // ... [Fullscreen Dialog Code Omitted - Unchanged] ...
     if (isFullscreen) {
-        // Fullscreen used to stay in portrait, so a 16:9 video was letterboxed into a sliver
-        // barely larger than the inline player — "fullscreen" that wasn't. Rotating to
-        // landscape for the duration makes the video fill the long edge, with no cropping.
-        // The original orientation is restored on dispose, so backing out, or the screen
-        // going away, puts the activity back as it was.
-        val fullscreenActivity = context as? android.app.Activity
-
-        // Capture and restore the activity's own orientation exactly once, so leaving
-        // fullscreen by any route puts it back as it was.
-        DisposableEffect(Unit) {
-            val previousOrientation = fullscreenActivity?.requestedOrientation
-            onDispose {
-                fullscreenActivity?.requestedOrientation = previousOrientation
-                    ?: android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            }
-        }
-
-        // Landscape is the default because it makes a 16:9 recap far larger, but portrait
-        // fullscreen is still useful one-handed, so the viewer can switch.
-        LaunchedEffect(fullscreenLandscape) {
-            fullscreenActivity?.requestedOrientation = if (fullscreenLandscape) {
-                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            } else {
-                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            }
-        }
-
-        androidx.compose.ui.window.Dialog(
-            onDismissRequest = { isFullscreen = false },
-            properties = androidx.compose.ui.window.DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false
-            )
-        ) {
-            // The activity handles rotation itself (configChanges in the manifest), so the
-            // dialog's window is NOT re-measured when the orientation flips — it keeps its
-            // old width and the screen behind shows through at the edges. Reading the
-            // configuration here ties this scope to orientation changes, and the SideEffect
-            // then resizes the existing window. Recreating the dialog instead (via `key`)
-            // also works visually but detaches the PlayerView's surface for good, leaving a
-            // black video, so the window is resized in place.
-            val currentOrientation = androidx.compose.ui.platform.LocalConfiguration.current.orientation
-            // In landscape the display cutout sits on a long edge, and the dialog window
-            // stops short of it by default — leaving a strip where the screen underneath
-            // shows through. Draw edge to edge instead.
-            val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent
-                as? androidx.compose.ui.window.DialogWindowProvider)?.window
-            // The window was inset by the status bar, so the player started below it and ran
-            // to the bottom edge — the video sat low rather than centred, with ~156px of
-            // black above it and none below. Hiding the system bars lets the player cover
-            // the whole screen, which centres the video and gets the clock and battery off
-            // the picture. Swiping brings the bars back temporarily.
-            DisposableEffect(dialogWindow) {
-                val decor = dialogWindow?.decorView
-                val controller = if (dialogWindow != null && decor != null) {
-                    androidx.core.view.WindowCompat.setDecorFitsSystemWindows(dialogWindow, false)
-                    androidx.core.view.WindowCompat.getInsetsController(dialogWindow, decor)
-                } else null
-                controller?.apply {
-                    hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-                    systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat
-                        .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                }
-                onDispose {
-                    controller?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-                }
-            }
-
-            androidx.compose.runtime.SideEffect {
-                @Suppress("UNUSED_EXPRESSION") currentOrientation
-                dialogWindow?.let { win ->
-                    win.setLayout(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                        win.attributes = win.attributes.apply {
-                            layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams
-                                .LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                        }
-                    }
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black)
-            ) {
-                VideoPlayer(
-                    exoPlayer = exoPlayer,
-                    onFullscreenClick = { isFullscreen = false },
-                    modifier = Modifier.fillMaxSize()
-                )
-
-                // Fullscreen had no back affordance at all: the only way out was the shrink
-                // icon inside the player controls, which auto-hides, or a system Back gesture.
-                IconButton(
-                    onClick = { isFullscreen = false },
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .statusBarsPadding()
-                        .padding(16.dp)
-                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
-                        .zIndex(10f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowBack,
-                        contentDescription = "Exit fullscreen",
-                        tint = Color.White
-                    )
-                }
-
-                // Orientation toggle. Landscape is the default since it makes the video far
-                // larger, but portrait fullscreen is easier one-handed, so let the viewer pick.
-                IconButton(
-                    onClick = { fullscreenLandscape = !fullscreenLandscape },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .statusBarsPadding()
-                        .padding(16.dp)
-                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
-                        .zIndex(10f)
-                ) {
-                    Icon(
-                        painter = androidx.compose.ui.res.painterResource(
-                            id = com.threepointogames.movierecap.R.drawable.ic_screen_rotation
-                        ),
-                        contentDescription = if (fullscreenLandscape) {
-                            "Switch to portrait fullscreen"
-                        } else {
-                            "Switch to landscape fullscreen"
-                        },
-                        tint = Color.White
-                    )
-                }
-            }
-        }
+        FullscreenPlayerDialog(
+            exoPlayer = exoPlayer,
+            landscape = fullscreenLandscape,
+            onToggleOrientation = { fullscreenLandscape = !fullscreenLandscape },
+            onExit = { isFullscreen = false }
+        )
     }
 
     if (showUnlockDialog) {
@@ -780,7 +674,12 @@ fun DetailScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = if (isPlayerPlaying) "Watching" else "Watch Now",
+                                        text = when {
+                                            isPlayerPlaying -> "Watching"
+                                            !isVideoVisible && canResume && savedProgress != null ->
+                                                "Resume ${ResumeRules.formatPosition(savedProgress.positionMs)}"
+                                            else -> "Watch Now"
+                                        },
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -854,6 +753,20 @@ fun DetailScreen(
 
                     }
 
+                    // "Start over" for a movie with saved progress: plays from 0, normal gating.
+                    if (!isVideoVisible && canResume) {
+                        TextButton(
+                            onClick = { requestPlayback(enterFullscreen = false, allowResume = false) },
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)
+                        ) {
+                            Text(
+                                text = "Start over",
+                                color = Color.LightGray,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(12.dp))
 
                     DownloadButton(
@@ -872,6 +785,34 @@ fun DetailScreen(
 
                     Spacer(modifier = Modifier.height(32.dp))
                     
+                    CommentsSection(movie = movie)
+        }
+    }
+
+}
+}
+
+/** Comments list + composer for a movie. Split out of DetailScreen to keep that method
+ * under ART's verifier limits. */
+@Composable
+private fun CommentsSection(movie: Movie) {
+    val context = LocalContext.current
+    // Comments State
+    var comments by remember { mutableStateOf<List<Comment>>(emptyList()) }
+    var isLoadingComments by remember { mutableStateOf(true) }
+    var commentText by remember { mutableStateOf("") }
+    var isPosting by remember { mutableStateOf(false) }
+    var replyingTo by remember { mutableStateOf<Comment?>(null) } // State for reply context
+    val userName = remember { UserManager.getUsername(context) }
+    val repository = remember { MovieRepository(context) }
+
+    // Fetch Comments
+    LaunchedEffect(movie.id) {
+        isLoadingComments = true
+        comments = repository.getComments(movie.id)
+        isLoadingComments = false
+    }
+    Column {
                     // Comments Section
                     Text(
                         text = "Comments",
@@ -1150,10 +1091,158 @@ fun DetailScreen(
                             }
                         }
                     }
+    }
+}
+
+/** The fullscreen player dialog (landscape by default). [overlay] draws over the video. */
+@Composable
+private fun FullscreenPlayerDialog(
+    exoPlayer: ExoPlayer,
+    landscape: Boolean,
+    onToggleOrientation: () -> Unit,
+    onExit: () -> Unit,
+    overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}
+) {
+    val context = LocalContext.current
+    // Fullscreen used to stay in portrait, so a 16:9 video was letterboxed into a sliver
+    // barely larger than the inline player — "fullscreen" that wasn't. Rotating to
+    // landscape for the duration makes the video fill the long edge, with no cropping.
+    // The original orientation is restored on dispose, so backing out, or the screen
+    // going away, puts the activity back as it was.
+    val fullscreenActivity = context as? android.app.Activity
+
+    // Capture and restore the activity's own orientation exactly once, so leaving
+    // fullscreen by any route puts it back as it was.
+    DisposableEffect(Unit) {
+        val previousOrientation = fullscreenActivity?.requestedOrientation
+        onDispose {
+            fullscreenActivity?.requestedOrientation = previousOrientation
+                ?: android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
 
-}
+    // Landscape is the default because it makes a 16:9 recap far larger, but portrait
+    // fullscreen is still useful one-handed, so the viewer can switch.
+    LaunchedEffect(landscape) {
+        fullscreenActivity?.requestedOrientation = if (landscape) {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        }
+    }
+
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = { onExit() },
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        // The activity handles rotation itself (configChanges in the manifest), so the
+        // dialog's window is NOT re-measured when the orientation flips — it keeps its
+        // old width and the screen behind shows through at the edges. Reading the
+        // configuration here ties this scope to orientation changes, and the SideEffect
+        // then resizes the existing window. Recreating the dialog instead (via `key`)
+        // also works visually but detaches the PlayerView's surface for good, leaving a
+        // black video, so the window is resized in place.
+        val currentOrientation = androidx.compose.ui.platform.LocalConfiguration.current.orientation
+        // In landscape the display cutout sits on a long edge, and the dialog window
+        // stops short of it by default — leaving a strip where the screen underneath
+        // shows through. Draw edge to edge instead.
+        val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent
+            as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        // The window was inset by the status bar, so the player started below it and ran
+        // to the bottom edge — the video sat low rather than centred, with ~156px of
+        // black above it and none below. Hiding the system bars lets the player cover
+        // the whole screen, which centres the video and gets the clock and battery off
+        // the picture. Swiping brings the bars back temporarily.
+        DisposableEffect(dialogWindow) {
+            val decor = dialogWindow?.decorView
+            val controller = if (dialogWindow != null && decor != null) {
+                androidx.core.view.WindowCompat.setDecorFitsSystemWindows(dialogWindow, false)
+                androidx.core.view.WindowCompat.getInsetsController(dialogWindow, decor)
+            } else null
+            controller?.apply {
+                hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat
+                    .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+            onDispose {
+                controller?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+        }
+
+        androidx.compose.runtime.SideEffect {
+            @Suppress("UNUSED_EXPRESSION") currentOrientation
+            dialogWindow?.let { win ->
+                win.setLayout(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    win.attributes = win.attributes.apply {
+                        layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams
+                            .LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    }
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+        ) {
+            VideoPlayer(
+                exoPlayer = exoPlayer,
+                onFullscreenClick = { onExit() },
+                modifier = Modifier.fillMaxSize()
+            )
+
+            // Fullscreen had no back affordance at all: the only way out was the shrink
+            // icon inside the player controls, which auto-hides, or a system Back gesture.
+            IconButton(
+                onClick = { onExit() },
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(16.dp)
+                    .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                    .zIndex(10f)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Exit fullscreen",
+                    tint = Color.White
+                )
+            }
+
+            // Orientation toggle. Landscape is the default since it makes the video far
+            // larger, but portrait fullscreen is easier one-handed, so let the viewer pick.
+            IconButton(
+                onClick = { onToggleOrientation() },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(16.dp)
+                    .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                    .zIndex(10f)
+            ) {
+                Icon(
+                    painter = androidx.compose.ui.res.painterResource(
+                        id = com.threepointogames.movierecap.R.drawable.ic_screen_rotation
+                    ),
+                    contentDescription = if (landscape) {
+                        "Switch to portrait fullscreen"
+                    } else {
+                        "Switch to landscape fullscreen"
+                    },
+                    tint = Color.White
+                )
+            }
+            overlay()
+        }
+    }
 }
 
 /** Hero artwork stand-in when the detail thumbnail is missing or fails to load. */

@@ -77,6 +77,14 @@ object AnalyticsManager {
         })
     }
 
+    /** User continued a movie from a saved position. */
+    fun logResumePlayback(movieId: String, positionSec: Long) {
+        firebaseAnalytics?.logEvent("resume_playback", Bundle().apply {
+            putString("movie_id", movieId)
+            putLong("position_sec", positionSec)
+        })
+    }
+
     private fun movieBundle(movieId: String, movieTitle: String) = Bundle().apply {
         putString("movie_id", movieId)
         putString("movie_title", movieTitle)

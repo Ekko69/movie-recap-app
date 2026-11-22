@@ -81,7 +81,9 @@ fun MovieCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: MovieCardSize = MovieCardSize.LANDSCAPE,
-    onDownloadClick: ((Movie) -> Unit)? = null
+    onDownloadClick: ((Movie) -> Unit)? = null,
+    /** Watched fraction 0..1; when set, a thin progress bar is drawn along the thumbnail's bottom. */
+    progress: Float? = null
 ) {
     val cardWidth = when (size) {
         MovieCardSize.LANDSCAPE -> 280.dp
@@ -216,6 +218,23 @@ fun MovieCard(
                             },
                             modifier = Modifier.size(16.dp),
                             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(iconTint)
+                        )
+                    }
+                }
+
+                if (progress != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .background(Color.White.copy(alpha = 0.3f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                                .height(4.dp)
+                                .background(com.threepointogames.movierecap.ui.theme.GomoPrimaryPink)
                         )
                     }
                 }

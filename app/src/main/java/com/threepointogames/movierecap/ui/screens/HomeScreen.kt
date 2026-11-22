@@ -146,6 +146,17 @@ fun HomeScreen(
         movies.filter { it.id in historyIds }.sortedBy { historyIds.indexOf(it.id) }
     }
     
+    // Continue Watching: movies with a resumable saved position, most recent first. Keyed on
+    // the progress store's revision so it refreshes when the user comes back from a video.
+    val progressRevision = com.threepointogames.movierecap.util.PlaybackProgressManager.revision
+    val inProgress = remember(movies, progressRevision, historyIds) {
+        val entries = com.threepointogames.movierecap.util.PlaybackProgressManager.inProgress(context)
+        val byId = movies.associateBy { it.id }
+        entries.mapNotNull { entry -> byId[entry.movieId]?.let { it to entry.fraction } }
+    }
+    val inProgressMovies = remember(inProgress) { inProgress.map { it.first } }
+    val inProgressFraction = remember(inProgress) { inProgress.associate { it.first.id to it.second } }
+
     val favoriteMovies = remember(movies, favoriteIds) {
         movies.filter { it.id in favoriteIds }
     }
@@ -431,8 +442,24 @@ fun HomeScreen(
                 }
             }
             
+            // Continue Watching: in-progress recaps, right after the hero. Hidden when empty.
+            if (inProgressMovies.isNotEmpty()) {
+                item {
+                    MovieSection(
+                        title = "Continue Watching",
+                        movies = inProgressMovies,
+                        onMovieClick = { movie ->
+                            com.threepointogames.movierecap.util.AnalyticsManager.logMovieClick(movie.id, movie.title)
+                            onMovieClick(movie)
+                        },
+                        isInfinite = false,
+                        cardSize = MovieCardSize.LANDSCAPE,
+                        progressFor = { movie -> inProgressFraction[movie.id] }
+                    )
+                }
+            }
+
             // Dynamically create sections for each category
-            // 0. Continue Watching Section (Added dynamically)
 
             
             allCategories.forEachIndexed { categoryIndex, category ->

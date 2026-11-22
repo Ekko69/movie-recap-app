@@ -36,7 +36,9 @@ fun MovieSection(
     maxItems: Int? = null,
     onSeeAllClick: (() -> Unit)? = null,
     cardSize: MovieCardSize = MovieCardSize.LANDSCAPE,
-    onDownloadClick: ((Movie) -> Unit)? = null
+    onDownloadClick: ((Movie) -> Unit)? = null,
+    /** Optional watched fraction per movie, drawn as a thin bar on each card. */
+    progressFor: ((Movie) -> Float?)? = null
 ) {
     if (movies.isEmpty()) return
 
@@ -96,7 +98,8 @@ fun MovieSection(
                         movie = movie,
                         onClick = { onMovieClick(movie) },
                         size = cardSize,
-                        onDownloadClick = onDownloadClick?.let { cb -> { m: Movie -> cb(m) } }
+                        onDownloadClick = onDownloadClick?.let { cb -> { m: Movie -> cb(m) } },
+                        progress = progressFor?.invoke(movie)
                     )
                 }
             }
