@@ -33,6 +33,7 @@ object AdManager {
 
     fun loadInterstitial(context: Context) {
         if (PurchaseManager.isAdFree) return
+        if (!ConsentManager.canRequestAds) return
 
         // Prevent multiple simultaneous loads, but allow retry if ad is null
         if (isAdLoading) {
@@ -89,6 +90,7 @@ object AdManager {
     
     fun loadRewarded(context: Context) {
         if (PurchaseManager.isAdFree) return
+        if (!ConsentManager.canRequestAds) return
         if (isRewardedAdLoading) return
         if (rewardedAd != null) return
 

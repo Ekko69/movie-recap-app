@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -177,7 +178,13 @@ fun HomeScreen(
                     android.util.Log.e("HomeScreen", "Ad failed to load: ${adError.message}")
                 }
             })
-            loadAd(com.google.android.gms.ads.AdRequest.Builder().build())
+        }
+    }
+    // Request the banner only once consent allows ad requests.
+    val canRequestAds = com.threepointogames.movierecap.util.ConsentManager.canRequestAds
+    LaunchedEffect(canRequestAds) {
+        if (canRequestAds && !com.threepointogames.movierecap.util.PurchaseManager.isAdFree) {
+            adView.loadAd(com.google.android.gms.ads.AdRequest.Builder().build())
         }
     }
 
@@ -338,6 +345,22 @@ fun HomeScreen(
                                     tint = Color.White,
                                     modifier = Modifier.size(26.dp)
                                 )
+                            }
+
+                            // GDPR: EEA/UK users must be able to change their ad consent.
+                            if (com.threepointogames.movierecap.util.ConsentManager.isPrivacyOptionsRequired) {
+                                IconButton(onClick = {
+                                    (context as? android.app.Activity)?.let {
+                                        com.threepointogames.movierecap.util.ConsentManager.showPrivacyOptionsForm(it)
+                                    }
+                                }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Settings,
+                                        contentDescription = "Privacy options",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
                             }
                         }
                     }

@@ -26,9 +26,7 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             com.threepointogames.movierecap.util.AnalyticsManager.initialize(androidx.compose.ui.platform.LocalContext.current)
-            // Initialize AdManager
-            com.threepointogames.movierecap.util.AdManager.loadInterstitial(this)
-            com.threepointogames.movierecap.util.AdManager.loadRewarded(this)
+            // Ad preloading happens in ConsentManager once consent allows ad requests.
 
 
             MovieRecapTheme {

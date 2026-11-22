@@ -30,10 +30,9 @@ object ConsentManager {
     var canRequestAds by mutableStateOf(false)
         private set
 
-    /** True when the user must be offered a way to change their choice (EEA/UK users). */
-    val isPrivacyOptionsRequired: Boolean
-        get() = consentInformation?.privacyOptionsRequirementStatus ==
-            ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+    /** True when the user must be offered a way to change their choice (EEA/UK users). Observed by Compose. */
+    var isPrivacyOptionsRequired by mutableStateOf(false)
+        private set
 
     fun gatherConsent(activity: Activity) {
         val info = UserMessagingPlatform.getConsentInformation(activity)
@@ -75,6 +74,8 @@ object ConsentManager {
 
     private fun onConsentResolved(context: Context, info: ConsentInformation) {
         canRequestAds = info.canRequestAds()
+        isPrivacyOptionsRequired = info.privacyOptionsRequirementStatus ==
+            ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
         Log.d(TAG, "Consent status=${info.consentStatus} canRequestAds=$canRequestAds")
         if (canRequestAds) initializeAds(context)
     }
@@ -83,7 +84,8 @@ object ConsentManager {
         if (!adsInitialized.compareAndSet(false, true)) return
         val appContext = context.applicationContext
         MobileAds.initialize(appContext) { Log.d(TAG, "MobileAds initialized") }
-        // Preload the first interstitial (skipped automatically if the user is ad-free).
+        // Preload the first full-screen ads (skipped automatically if the user is ad-free).
         AdManager.loadInterstitial(appContext)
+        AdManager.loadRewarded(appContext)
     }
 }
