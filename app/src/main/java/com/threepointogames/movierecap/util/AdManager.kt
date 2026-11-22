@@ -3,7 +3,6 @@ package com.threepointogames.movierecap.util
 import android.app.Activity
 import android.content.Context
 import android.util.Log
-import com.threepointogames.movierecap.util.PurchaseManager
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -29,7 +28,7 @@ object AdManager {
     private var lastInterstitialShownAt = 0L
 
     fun loadInterstitial(context: Context) {
-        if (PurchaseManager.isAdFree) return
+        if (AdsPolicy.isAdFreeNow()) return
         if (!ConsentManager.canRequestAds) return
 
         // Prevent multiple simultaneous loads, but allow retry if ad is null
@@ -82,7 +81,7 @@ object AdManager {
     }
     
     fun loadRewarded(context: Context) {
-        if (PurchaseManager.isAdFree) return
+        if (AdsPolicy.isAdFreeNow()) return
         if (!ConsentManager.canRequestAds) return
         if (isRewardedAdLoading) return
         if (rewardedAd != null) return
@@ -117,7 +116,7 @@ object AdManager {
         onRewarded: () -> Unit,
         onDismissed: () -> Unit
     ) {
-        if (PurchaseManager.isAdFree) {
+        if (AdsPolicy.isAdFreeNow()) {
             onRewarded()
             return
         }
@@ -176,7 +175,7 @@ object AdManager {
     }
 
     fun showInterstitial(activity: Activity, onAdDismissed: () -> Unit) {
-        if (PurchaseManager.isAdFree) {
+        if (AdsPolicy.isAdFreeNow()) {
             onAdDismissed()
             return
         }

@@ -139,4 +139,15 @@
     <string name="unlock_watch_ad">ကြော်ငြာကြည့်ပြီး ဖွင့်ရန်</string>
     <string name="unlock_or">သို့မဟုတ်</string>
     <string name="unlock_perks">တစ်ကြိမ်ဝယ် · ဘန်နာမရှိ · အနှောင့်အယှက်မရှိ · ထာဝရ</string>
+    <!-- Rewarded ad-free pass (Remove Ads dialog) -->
+    <plurals name="adfree_pass_button">
+        <item quantity="other">ကြော်ငြာတစ်ခုကြည့်ပြီး %1$d နာရီ ကြော်ငြာမရှိ</item>
+    </plurals>
+    <plurals name="adfree_pass_granted">
+        <item quantity="other">နောက် %1$d နာရီအတွင်း ကြော်ငြာမရှိတော့ပါ!</item>
+    </plurals>
+    <string name="adfree_pass_loading">အခမဲ့ရွေးချယ်မှု ဖွင့်နေသည်…</string>
+    <string name="adfree_pass_unavailable">ယခု ကြော်ငြာမရနိုင်သေးပါ။ ခဏနေမှ ထပ်ကြိုးစားပါ။</string>
+    <string name="adfree_pass_active">ကြော်ငြာမရှိ ပါ့စ် အသက်ဝင်နေသည် · %1$s ကျန်</string>
+    <string name="adfree_pass_time">%1$d နာရီ %2$02d မိနစ်</string>
 </resources>

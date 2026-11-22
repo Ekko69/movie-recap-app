@@ -101,6 +101,16 @@ object AnalyticsManager {
         firebaseAnalytics?.logEvent("autoplay_next_cancelled", nextBundle(movieId, nextMovieId))
     }
 
+    /** The Remove Ads dialog offered the "watch an ad, go ad-free" pass. */
+    fun logAdFreePassOffered(hours: Long) {
+        firebaseAnalytics?.logEvent("adfree_pass_offered", Bundle().apply { putLong("hours", hours) })
+    }
+
+    /** The rewarded ad paid out and the ad-free pass was granted for [hours]. */
+    fun logAdFreePassGranted(hours: Long) {
+        firebaseAnalytics?.logEvent("adfree_pass_granted", Bundle().apply { putLong("hours", hours) })
+    }
+
     private fun nextBundle(movieId: String, nextMovieId: String) = Bundle().apply {
         putString("movie_id", movieId)
         putString("next_movie_id", nextMovieId)

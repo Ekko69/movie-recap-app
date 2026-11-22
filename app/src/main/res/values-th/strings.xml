@@ -139,4 +139,15 @@
     <string name="unlock_watch_ad">ดูโฆษณาและปลดล็อก</string>
     <string name="unlock_or">หรือ</string>
     <string name="unlock_perks">ซื้อครั้งเดียว · ไม่มีแบนเนอร์ · ไม่มีการขัดจังหวะ · ตลอดไป</string>
+    <!-- Rewarded ad-free pass (Remove Ads dialog) -->
+    <plurals name="adfree_pass_button">
+        <item quantity="other">ดูโฆษณา 1 ตัว — ไม่มีโฆษณา %1$d ชั่วโมง</item>
+    </plurals>
+    <plurals name="adfree_pass_granted">
+        <item quantity="other">คุณจะไม่เห็นโฆษณาตลอด %1$d ชั่วโมงข้างหน้า!</item>
+    </plurals>
+    <string name="adfree_pass_loading">กำลังโหลดตัวเลือกฟรี…</string>
+    <string name="adfree_pass_unavailable">ยังไม่มีโฆษณาในขณะนี้ โปรดลองอีกครั้งในอีกสักครู่</string>
+    <string name="adfree_pass_active">พาสไม่มีโฆษณาใช้งานอยู่ · เหลือ %1$s</string>
+    <string name="adfree_pass_time">%1$d ชม. %2$02d นาที</string>
 </resources>

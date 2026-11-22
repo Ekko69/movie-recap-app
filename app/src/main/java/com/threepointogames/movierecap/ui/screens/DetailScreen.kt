@@ -440,7 +440,7 @@ fun DetailScreen(
             beginPlayback(enterFullscreen, resumeFromMs = resumeFrom)
             return
         }
-        val gated = !com.threepointogames.movierecap.util.PurchaseManager.isAdFree &&
+        val gated = !com.threepointogames.movierecap.util.AdsPolicy.isAdFreeNow() &&
             !com.threepointogames.movierecap.util.AdGateManager.isInGracePeriod(context) &&
             com.threepointogames.movierecap.util.AdManager.isRewardedAdReady()
         if (gated) {
@@ -449,6 +449,18 @@ fun DetailScreen(
             com.threepointogames.movierecap.util.AnalyticsManager.logUnlockDialogShown(movie.id, movie.title)
         } else {
             beginPlayback(enterFullscreen)
+        }
+    }
+
+    // Keep the rewarded (unlock gate) and interstitial preloaded. They are skipped while the
+    // user is ad-free, so without this an expired ad-free pass would leave the gate open
+    // until something else triggered a load. Both calls no-op if an ad is already loaded.
+    LaunchedEffect(Unit) {
+        if (com.threepointogames.movierecap.util.ConsentManager.canRequestAds &&
+            !com.threepointogames.movierecap.util.AdsPolicy.isAdFreeNow()
+        ) {
+            com.threepointogames.movierecap.util.AdManager.loadRewarded(context)
+            com.threepointogames.movierecap.util.AdManager.loadInterstitial(context)
         }
     }
 
@@ -476,7 +488,7 @@ fun DetailScreen(
         val activity = context as? android.app.Activity
         val adEligible = activity != null && !endInterstitialShown &&
             com.threepointogames.movierecap.util.RemoteConfigManager.interstitialOnVideoEnd &&
-            !com.threepointogames.movierecap.util.PurchaseManager.isAdFree &&
+            !com.threepointogames.movierecap.util.AdsPolicy.isAdFreeNow() &&
             !playbackWasGraceFree
         scope.launch {
             if (isFullscreen && (adEligible || next != null)) {

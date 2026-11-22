@@ -7,6 +7,7 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import com.threepointogames.movierecap.util.AdFreePassManager
 import com.threepointogames.movierecap.util.DownloadManager
 import com.threepointogames.movierecap.util.PurchaseManager
 import com.threepointogames.movierecap.util.RemoteConfigManager
@@ -22,6 +23,8 @@ class MovieRecapApplication : Application(), ImageLoaderFactory {
 
         // Initialize In-App Purchases (must run before AdManager so isAdFree is ready)
         PurchaseManager.initialize(this)
+        // Rewarded ad-free pass expiry; with the purchase it feeds AdsPolicy.isAdFreeNow().
+        AdFreePassManager.initialize(this)
 
         // Initialize Download Manager (restores download state, prunes stale files)
         DownloadManager.initialize(this)

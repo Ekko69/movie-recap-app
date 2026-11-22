@@ -147,4 +147,17 @@
     <string name="unlock_watch_ad">Watch Ad &amp; Unlock</string>
     <string name="unlock_or">or</string>
     <string name="unlock_perks">One-time purchase · No banners · No interruptions · Forever</string>
+    <!-- Rewarded ad-free pass (Remove Ads dialog) -->
+    <plurals name="adfree_pass_button">
+        <item quantity="one">Watch an ad — ad-free for %1$d hour</item>
+        <item quantity="other">Watch an ad — ad-free for %1$d hours</item>
+    </plurals>
+    <plurals name="adfree_pass_granted">
+        <item quantity="one">You\'re ad-free for the next %1$d hour!</item>
+        <item quantity="other">You\'re ad-free for the next %1$d hours!</item>
+    </plurals>
+    <string name="adfree_pass_loading">Loading free option…</string>
+    <string name="adfree_pass_unavailable">No ad available right now. Please try again in a moment.</string>
+    <string name="adfree_pass_active">Ad-free pass active · %1$s left</string>
+    <string name="adfree_pass_time">%1$dh %2$02dm</string>
 </resources>
