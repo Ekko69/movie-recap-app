@@ -9,11 +9,16 @@ import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import com.threepointogames.movierecap.util.DownloadManager
 import com.threepointogames.movierecap.util.PurchaseManager
+import com.threepointogames.movierecap.util.RemoteConfigManager
 
 class MovieRecapApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+
+        // Remote Config first: ad-pressure knobs are read from it from the first screen on.
+        // Until the fetch lands the in-app defaults (= pre-Remote-Config behavior) apply.
+        RemoteConfigManager.initialize()
 
         // Initialize In-App Purchases (must run before AdManager so isAdFree is ready)
         PurchaseManager.initialize(this)

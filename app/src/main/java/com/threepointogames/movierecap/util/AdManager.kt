@@ -18,9 +18,6 @@ object AdManager {
     private const val INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-2958975586761098/7877855823"
     private const val REWARDED_AD_UNIT_ID = "ca-app-pub-2958975586761098/2868273625"
     
-    // Rate Limiting Config
-    private const val RATE_LIMIT_DURATION_MS = 60_000L // 60 seconds
-    private const val MAX_ADS_PER_DURATION = 2
     
     private var interstitialAd: InterstitialAd? = null
     private var isAdLoading = false
@@ -28,8 +25,8 @@ object AdManager {
     private var rewardedAd: RewardedAd? = null
     private var isRewardedAdLoading = false
 
-    // Timestamp history of shown ads
-    private val adShownTimestamps = mutableListOf<Long>()
+    // When the last interstitial was shown (0 = none this process), for the rate limit.
+    private var lastInterstitialShownAt = 0L
 
     fun loadInterstitial(context: Context) {
         if (PurchaseManager.isAdFree) return
@@ -70,22 +67,18 @@ object AdManager {
         )
     }
 
+    /**
+     * Rate limit: at least Remote Config interstitial_min_interval_sec (default 30s, the
+     * equivalent of the old "2 per 60s" window) between two interstitials.
+     */
     private fun canShowAd(): Boolean {
-        val currentTime = System.currentTimeMillis()
-        // Remove timestamps older than the duration window
-        val initialSize = adShownTimestamps.size
-        adShownTimestamps.removeAll { it < currentTime - RATE_LIMIT_DURATION_MS }
-        
-        if (adShownTimestamps.size != initialSize) {
-            Log.d(TAG, "Cleared ${initialSize - adShownTimestamps.size} expired timestamps.")
+        val minIntervalMs = RemoteConfigManager.interstitialMinIntervalSec * 1000
+        val sinceLast = System.currentTimeMillis() - lastInterstitialShownAt
+        val allowed = lastInterstitialShownAt == 0L || sinceLast >= minIntervalMs
+        if (!allowed) {
+            Log.d(TAG, "Rate limit hit: last interstitial ${sinceLast / 1000}s ago (min ${minIntervalMs / 1000}s).")
         }
-
-        // Check if we are under the limit
-        val isUnderLimit = adShownTimestamps.size < MAX_ADS_PER_DURATION
-        if (!isUnderLimit) {
-            Log.d(TAG, "Rate limit hit: ${adShownTimestamps.size}/$MAX_ADS_PER_DURATION ads shown in last minute.")
-        }
-        return isUnderLimit
+        return allowed
     }
     
     fun loadRewarded(context: Context) {
@@ -167,7 +160,7 @@ object AdManager {
 
     // reset control if needed manually (for debug)
     fun resetAdsControl() {
-        adShownTimestamps.clear()
+        lastInterstitialShownAt = 0L
         interstitialAd = null
         isAdLoading = false
         rewardedAd = null
@@ -225,7 +218,7 @@ object AdManager {
                 interstitialAd = null 
                 
                 // Record timestamp for rate limiting
-                adShownTimestamps.add(System.currentTimeMillis())
+                lastInterstitialShownAt = System.currentTimeMillis()
             }
         }
         interstitialAd?.show(activity)

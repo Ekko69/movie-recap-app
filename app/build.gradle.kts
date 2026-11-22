@@ -64,6 +64,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.4.3"
@@ -124,4 +125,6 @@ dependencies {
     // Firebase Analytics
     implementation(platform("com.google.firebase:firebase-bom:32.3.1"))
     implementation("com.google.firebase:firebase-analytics-ktx")
+    // Remote Config: ad-pressure and monetization knobs tunable without a new build.
+    implementation("com.google.firebase:firebase-config-ktx")
 }

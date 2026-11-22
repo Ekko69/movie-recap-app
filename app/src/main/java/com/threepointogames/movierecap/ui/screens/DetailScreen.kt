@@ -475,6 +475,7 @@ fun DetailScreen(
         val wasFullscreen = isFullscreen
         val activity = context as? android.app.Activity
         val adEligible = activity != null && !endInterstitialShown &&
+            com.threepointogames.movierecap.util.RemoteConfigManager.interstitialOnVideoEnd &&
             !com.threepointogames.movierecap.util.PurchaseManager.isAdFree &&
             !playbackWasGraceFree
         scope.launch {

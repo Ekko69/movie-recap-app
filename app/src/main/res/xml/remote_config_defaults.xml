@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app Remote Config defaults. Each value reproduces the app's behavior before Remote
+     Config existed, so an unreachable or empty Remote Config backend changes nothing.
+     Keep in sync with the KEY_* constants in util/RemoteConfigManager.kt. -->
+<defaultsMap>
+    <entry><key>new_user_grace_videos</key><value>2</value></entry>
+    <entry><key>interstitial_on_video_end</key><value>true</value></entry>
+    <entry><key>interstitial_min_interval_sec</key><value>30</value></entry>
+    <entry><key>banner_enabled</key><value>true</value></entry>
+    <entry><key>app_open_enabled</key><value>false</value></entry>
+    <!-- app_open_ad_unit_id defaults to "" (not listed: the XML parser rejects empty values,
+         and Remote Config returns "" for a string key with no value). -->
+    <entry><key>app_open_min_interval_min</key><value>240</value></entry>
+    <entry><key>reward_adfree_hours</key><value>24</value></entry>
+    <entry><key>reward_adfree_enabled</key><value>true</value></entry>
+    <entry><key>experiment_variant</key><value>control</value></entry>
+</defaultsMap>

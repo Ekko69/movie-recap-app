@@ -199,10 +199,12 @@ fun HomeScreen(
             })
         }
     }
-    // Request the banner only once consent allows ad requests.
+    // Request the banner only once consent allows ad requests. Remote Config banner_enabled
+    // is read once per Home composition so the slot doesn't pop in/out mid-session.
     val canRequestAds = com.threepointogames.movierecap.util.ConsentManager.canRequestAds
+    val bannerEnabled = remember { com.threepointogames.movierecap.util.RemoteConfigManager.bannerEnabled }
     LaunchedEffect(canRequestAds) {
-        if (canRequestAds && !com.threepointogames.movierecap.util.PurchaseManager.isAdFree) {
+        if (canRequestAds && bannerEnabled && !com.threepointogames.movierecap.util.PurchaseManager.isAdFree) {
             adView.loadAd(com.google.android.gms.ads.AdRequest.Builder().build())
         }
     }
@@ -519,7 +521,7 @@ fun HomeScreen(
                 // Banner Ad — hidden for ad-free users. Sits after the first category
                 // section, away from the hero, with clear spacing on both sides so it is
                 // never flush against tappable cards (accidental clicks hurt AdMob standing).
-                if (categoryIndex == 0 && !com.threepointogames.movierecap.util.PurchaseManager.isAdFree) {
+                if (categoryIndex == 0 && bannerEnabled && !com.threepointogames.movierecap.util.PurchaseManager.isAdFree) {
                     item(key = "banner_ad") {
                         Column(
                             modifier = Modifier
