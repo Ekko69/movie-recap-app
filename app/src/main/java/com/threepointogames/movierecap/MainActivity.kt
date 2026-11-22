@@ -52,12 +52,18 @@ class MainActivity : ComponentActivity() {
                 // Bumping this re-runs the load, which is what makes Retry possible.
                 var loadAttempt by remember { mutableStateOf(0) }
 
+                // Stale-while-revalidate: the cached catalogue arrives first (Home renders with
+                // no spinner), then the network copy replaces it. The repository keeps the
+                // order stable across the two, so rows don't jump when the refresh lands.
                 androidx.compose.runtime.LaunchedEffect(loadAttempt) {
                     isLoadingMovies = true
                     try {
-                        val loaded = repository.getMovies().shuffled()
-                        allMovies = loaded
+                        repository.movieUpdates().collect { loaded ->
+                            allMovies = loaded
+                        }
                     } catch (e: Exception) {
+                        // With a cached list already shown this is a silent failed refresh;
+                        // with nothing shown, Home falls through to the offline/Retry screen.
                         e.printStackTrace()
                     } finally {
                         isLoadingMovies = false

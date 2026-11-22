@@ -71,7 +71,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.util.Base64
-import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.util.regex.Pattern
 import coil.compose.SubcomposeAsyncImage
@@ -240,19 +239,9 @@ fun DetailScreen(
 
     // Initialize ExoPlayer with AudioAttributes
     val exoPlayer = remember {
-        ExoPlayer.Builder(context)
-            .setSeekBackIncrementMs(10000)
-            .setSeekForwardIncrementMs(10000)
-            .setLoadControl(
-                androidx.media3.exoplayer.DefaultLoadControl.Builder()
-                    .setBufferDurationsMs(
-                        15000, // Min buffer
-                        50000, // Max buffer
-                        2500,  // Buffer for playback
-                        5000   // Buffer for playback after rebuffer
-                    )
-                    .build()
-            )
+        // 10s seek increments, slow-link buffering and the shared on-disk media cache (so
+        // resume/replay doesn't re-download what was streamed); see VideoCache.
+        com.threepointogames.movierecap.util.VideoCache.newPlayerBuilder(context)
             .setAudioAttributes(
                 androidx.media3.common.AudioAttributes.Builder()
                     .setUsage(androidx.media3.common.C.USAGE_MEDIA)
@@ -290,7 +279,7 @@ fun DetailScreen(
         if (!movie.subtitleURL.isNullOrEmpty()) {
             withContext(Dispatchers.IO) {
                 try {
-                    val content = URL(movie.subtitleURL).readText()
+                    val content = com.threepointogames.movierecap.data.Http.getString(movie.subtitleURL)
                     val isVtt = content.contains("WEBVTT", ignoreCase = true)
                     // Update state on Main thread
                     withContext(Dispatchers.Main) {

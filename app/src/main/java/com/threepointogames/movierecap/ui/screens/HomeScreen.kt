@@ -169,13 +169,18 @@ fun HomeScreen(
 
     // 10-second rotation for Hero Movie
     var heroMovie by remember { mutableStateOf<Movie?>(null) }
+    // Keyed on emptiness, not the list, so the cached -> fresh catalogue swap doesn't restart
+    // the rotation and flip the hero the moment the refresh lands. The current hero is
+    // re-bound to its refreshed object, and the next pick reads the latest list.
+    val latestMovies by androidx.compose.runtime.rememberUpdatedState(movies)
     LaunchedEffect(movies) {
-        if (movies.isNotEmpty()) {
-            val candidates = movies
-            while (true) {
-                heroMovie = candidates.random()
-                kotlinx.coroutines.delay(10000) // 10 seconds
-            }
+        heroMovie = heroMovie?.let { hero -> movies.firstOrNull { it.id == hero.id } }
+            ?: movies.randomOrNull()
+    }
+    LaunchedEffect(movies.isNotEmpty()) {
+        while (latestMovies.isNotEmpty()) {
+            kotlinx.coroutines.delay(10000) // 10 seconds
+            latestMovies.randomOrNull()?.let { heroMovie = it }
         }
     }
 
@@ -227,8 +232,13 @@ fun HomeScreen(
     val recentlyAddedPool = remember(movies) {
         movies.sortedByDescending { it.updatedAt ?: 0L }.take(20)
     }
-    val recentlyAdded = remember(recentlyAddedPool) {
-        recentlyAddedPool.shuffled().take(10)
+    // Sampled by id so a background catalogue refresh (same movies, new objects) doesn't
+    // reshuffle the row under the user; only a change in the pool's membership does.
+    val recentlyAddedPoolIds = remember(recentlyAddedPool) { recentlyAddedPool.map { it.id } }
+    val recentlyAddedSample = remember(recentlyAddedPoolIds) { recentlyAddedPoolIds.shuffled().take(10) }
+    val recentlyAdded = remember(recentlyAddedSample, recentlyAddedPool) {
+        val byId = recentlyAddedPool.associateBy { it.id }
+        recentlyAddedSample.mapNotNull { byId[it] }
     }
 
     // Weekly Top 10 — a seeded random pick per (week, country); see WeeklyTopTen.
