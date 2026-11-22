@@ -111,6 +111,22 @@ object AnalyticsManager {
         firebaseAnalytics?.logEvent("adfree_pass_granted", Bundle().apply { putLong("hours", hours) })
     }
 
+    /** A Google Play purchase sheet is being launched for [productId]. */
+    fun logPurchaseFlowStarted(productId: String) {
+        firebaseAnalytics?.logEvent("purchase_flow_started", Bundle().apply {
+            putString("product_id", productId)
+        })
+    }
+
+    /** [result] is success | cancel | error; [code] is the Play Billing response code. */
+    fun logPurchaseFlowResult(productId: String, result: String, code: Int) {
+        firebaseAnalytics?.logEvent("purchase_flow_result", Bundle().apply {
+            putString("product_id", productId)
+            putString("result", result)
+            putLong("code", code.toLong())
+        })
+    }
+
     fun logAppOpenAdShown() {
         firebaseAnalytics?.logEvent("app_open_ad_shown", null)
     }

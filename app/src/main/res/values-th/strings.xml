@@ -150,4 +150,10 @@
     <string name="adfree_pass_unavailable">ยังไม่มีโฆษณาในขณะนี้ โปรดลองอีกครั้งในอีกสักครู่</string>
     <string name="adfree_pass_active">พาสไม่มีโฆษณาใช้งานอยู่ · เหลือ %1$s</string>
     <string name="adfree_pass_time">%1$d ชม. %2$02d นาที</string>
+    <!-- Purchase flow messages (PurchaseManager) -->
+    <string name="purchase_error_connecting">กำลังเชื่อมต่อ Google Play… โปรดลองอีกครั้งในอีกสักครู่</string>
+    <string name="purchase_error_product_unavailable">ไม่มีสินค้านี้ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="purchase_already_unlimited_downloads">คุณมีการดาวน์โหลดไม่จำกัดอยู่แล้ว!</string>
+    <string name="purchase_already_ad_free">คุณลบโฆษณาไปแล้ว!</string>
+    <string name="purchase_error_not_available">ไม่พร้อมใช้งานในขณะนี้</string>
 </resources>

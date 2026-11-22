@@ -160,4 +160,10 @@
     <string name="adfree_pass_unavailable">No ad available right now. Please try again in a moment.</string>
     <string name="adfree_pass_active">Ad-free pass active · %1$s left</string>
     <string name="adfree_pass_time">%1$dh %2$02dm</string>
+    <!-- Purchase flow messages (PurchaseManager) -->
+    <string name="purchase_error_connecting">Connecting to Google Play… Please try again in a moment.</string>
+    <string name="purchase_error_product_unavailable">Product not available. Check your connection and try again.</string>
+    <string name="purchase_already_unlimited_downloads">You already have unlimited downloads!</string>
+    <string name="purchase_already_ad_free">You already have ads removed!</string>
+    <string name="purchase_error_not_available">Not available right now.</string>
 </resources>

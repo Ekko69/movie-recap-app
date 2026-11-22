@@ -150,4 +150,10 @@
     <string name="adfree_pass_unavailable">ယခု ကြော်ငြာမရနိုင်သေးပါ။ ခဏနေမှ ထပ်ကြိုးစားပါ။</string>
     <string name="adfree_pass_active">ကြော်ငြာမရှိ ပါ့စ် အသက်ဝင်နေသည် · %1$s ကျန်</string>
     <string name="adfree_pass_time">%1$d နာရီ %2$02d မိနစ်</string>
+    <!-- Purchase flow messages (PurchaseManager) -->
+    <string name="purchase_error_connecting">Google Play သို့ ချိတ်ဆက်နေသည်… ခဏနေမှ ထပ်ကြိုးစားပါ။</string>
+    <string name="purchase_error_product_unavailable">ပစ္စည်း မရနိုင်ပါ။ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။</string>
+    <string name="purchase_already_unlimited_downloads">သင့်တွင် အကန့်အသတ်မဲ့ ဒေါင်းလုဒ် ရှိပြီးဖြစ်သည်!</string>
+    <string name="purchase_already_ad_free">သင် ကြော်ငြာများကို ဖယ်ရှားပြီးဖြစ်သည်!</string>
+    <string name="purchase_error_not_available">ယခု မရနိုင်ပါ။</string>
 </resources>

@@ -18,6 +18,7 @@ import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import com.threepointogames.movierecap.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,6 +42,8 @@ object PurchaseManager {
     val TIP_PRODUCT_IDS = listOf(TIP_COFFEE, TIP_DONUT, TIP_PIZZA, TIP_BURGER, TIP_FEAST)
 
     private var billingClient: BillingClient? = null
+    // Product of the purchase sheet last launched, for the purchase_flow_result event.
+    private var lastFlowProductId: String? = null
     private var appContext: Context? = null
 
     // Observed by Compose — recompose automatically when these change
@@ -79,6 +82,7 @@ object PurchaseManager {
 
         billingClient = BillingClient.newBuilder(context.applicationContext)
             .setListener { billingResult, purchases ->
+                logFlowResult(billingResult)
                 if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                     purchases?.forEach { handlePurchase(context.applicationContext, it, isLive = true) }
                 }
@@ -243,9 +247,12 @@ object PurchaseManager {
     private fun launchFlow(activity: Activity, productId: String, onError: (String) -> Unit) {
         // Not billing logic: tells the app-open ad not to fire when the user returns from Play.
         AppOpenAdManager.notePurchaseFlowStarted()
+        lastFlowProductId = productId
+        AnalyticsManager.logPurchaseFlowStarted(productId)
         if (billingClient?.isReady != true) {
             connect()
-            onError("Connecting to Google Play… Please try again in a moment.")
+            AnalyticsManager.logPurchaseFlowResult(productId, "error", BillingClient.BillingResponseCode.SERVICE_DISCONNECTED)
+            onError(activity.getString(R.string.purchase_error_connecting))
             return
         }
 
@@ -263,7 +270,8 @@ object PurchaseManager {
 
             if (billingResult.responseCode != BillingClient.BillingResponseCode.OK || productDetailsList.isNullOrEmpty()) {
                 Log.e(TAG, "Product query failed for $productId: ${billingResult.debugMessage}")
-                activity.runOnUiThread { onError("Product not available. Check your connection and try again.") }
+                AnalyticsManager.logPurchaseFlowResult(productId, "error", billingResult.responseCode)
+                activity.runOnUiThread { onError(activity.getString(R.string.purchase_error_product_unavailable)) }
                 return@launch
             }
 
@@ -275,8 +283,26 @@ object PurchaseManager {
                 ))
                 .build()
 
-            activity.runOnUiThread { billingClient?.launchBillingFlow(activity, flowParams) }
+            activity.runOnUiThread {
+                val launch = billingClient?.launchBillingFlow(activity, flowParams)
+                // A sheet that fails to open never reaches the purchases listener.
+                if (launch != null && launch.responseCode != BillingClient.BillingResponseCode.OK) {
+                    AnalyticsManager.logPurchaseFlowResult(productId, "error", launch.responseCode)
+                }
+            }
         }
+    }
+
+    /** Analytics only: maps a purchases-listener result to purchase_flow_result. */
+    private fun logFlowResult(result: BillingResult) {
+        val productId = lastFlowProductId ?: return
+        lastFlowProductId = null
+        val outcome = when (result.responseCode) {
+            BillingClient.BillingResponseCode.OK -> "success"
+            BillingClient.BillingResponseCode.USER_CANCELED -> "cancel"
+            else -> "error"
+        }
+        AnalyticsManager.logPurchaseFlowResult(productId, outcome, result.responseCode)
     }
 
     /**
@@ -285,7 +311,7 @@ object PurchaseManager {
      */
     fun launchDownloadsPurchaseFlow(activity: Activity, onError: (String) -> Unit) {
         if (isUnlimitedDownloads) {
-            onError("You already have unlimited downloads!")
+            onError(activity.getString(R.string.purchase_already_unlimited_downloads))
             return
         }
         launchFlow(activity, PRODUCT_ID_DOWNLOADS, onError)
@@ -297,7 +323,7 @@ object PurchaseManager {
      */
     fun launchPurchaseFlow(activity: Activity, onError: (String) -> Unit) {
         if (isAdFree) {
-            onError("You already have ads removed!")
+            onError(activity.getString(R.string.purchase_already_ad_free))
             return
         }
         launchFlow(activity, PRODUCT_ID, onError)
@@ -311,7 +337,7 @@ object PurchaseManager {
     fun launchTipFlow(activity: Activity, productId: String, onError: (String) -> Unit) {
         if (productId !in TIP_PRODUCT_IDS) {
             Log.e(TAG, "launchTipFlow called with non-tip product: $productId")
-            onError("Not available right now.")
+            onError(activity.getString(R.string.purchase_error_not_available))
             return
         }
         launchFlow(activity, productId, onError)

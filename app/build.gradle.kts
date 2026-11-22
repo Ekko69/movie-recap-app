@@ -5,6 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
 }
 
 // Release signing is read from local.properties, which is gitignored, so the keystore
@@ -46,7 +47,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            // No crash reports from development builds (read by the Crashlytics SDK from the
+            // manifest); debug builds are not minified, so there is no mapping to upload.
+            manifestPlaceholders["crashlyticsCollectionEnabled"] = false
+        }
         release {
+            manifestPlaceholders["crashlyticsCollectionEnabled"] = true
+            // Release builds upload the R8 mapping file to Crashlytics (the plugin's default
+            // for minified builds) so stack traces are deobfuscated in the console.
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -127,4 +136,6 @@ dependencies {
     implementation("com.google.firebase:firebase-analytics-ktx")
     // Remote Config: ad-pressure and monetization knobs tunable without a new build.
     implementation("com.google.firebase:firebase-config-ktx")
+    // Crash reporting; collection is disabled in debug builds via the manifest.
+    implementation("com.google.firebase:firebase-crashlytics-ktx")
 }
