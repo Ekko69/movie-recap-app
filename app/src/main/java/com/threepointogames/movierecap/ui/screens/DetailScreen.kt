@@ -190,6 +190,13 @@ fun DetailScreen(
     var isPlayerPlaying by remember { mutableStateOf(false) }
     var showUnlockDialog by remember { mutableStateOf(false) }
     var shouldEnterFullscreenAfterAd by remember { mutableStateOf(false) }
+    // Set when this screen's playback was started inside the new-user grace period; such a
+    // playback gets no end-of-video interstitial either.
+    var playbackWasGraceFree by remember { mutableStateOf(false) }
+    // Bumped by the player listener on STATE_ENDED; handled by an effect below so the
+    // interstitial logic runs in composition scope with lifecycle access.
+    var videoEndedSignal by remember { mutableStateOf(0) }
+    var endInterstitialShown by remember { mutableStateOf(false) }
 
     // Subtitle Sync State
     var rawSubtitleContent by remember { mutableStateOf<String?>(null) }
@@ -252,6 +259,7 @@ fun DetailScreen(
                                 movie.title,
                                 movie.duration
                             )
+                            videoEndedSignal++
                         }
                     }
                 })
@@ -348,6 +356,77 @@ fun DetailScreen(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             exoPlayer.release()
+        }
+    }
+
+    // Analytics: video_progress at 25/50/75%, each fired once per playback.
+    val firedProgressMilestones = remember(movie.id) { mutableSetOf<Int>() }
+    LaunchedEffect(isVideoVisible) {
+        if (!isVideoVisible) return@LaunchedEffect
+        while (true) {
+            kotlinx.coroutines.delay(1000)
+            if (!exoPlayer.isPlaying) continue
+            val duration = exoPlayer.duration
+            if (duration <= 0L || duration == C.TIME_UNSET) continue
+            val percent = (exoPlayer.currentPosition * 100 / duration).toInt()
+            for (milestone in intArrayOf(25, 50, 75)) {
+                if (percent >= milestone && firedProgressMilestones.add(milestone)) {
+                    com.threepointogames.movierecap.util.AnalyticsManager.logVideoProgress(
+                        movie.id,
+                        movie.title,
+                        milestone
+                    )
+                }
+            }
+        }
+    }
+
+    // End-of-video interstitial: once per playback, never for ad-free users or grace-period
+    // playbacks, and never while the app is in the background.
+    LaunchedEffect(videoEndedSignal) {
+        if (videoEndedSignal == 0 || endInterstitialShown) return@LaunchedEffect
+        if (com.threepointogames.movierecap.util.PurchaseManager.isAdFree) return@LaunchedEffect
+        if (playbackWasGraceFree) return@LaunchedEffect
+        if (!lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            return@LaunchedEffect
+        }
+        val activity = context as? android.app.Activity ?: return@LaunchedEffect
+        endInterstitialShown = true
+        if (isFullscreen) {
+            isFullscreen = false
+            // Let the fullscreen dialog dismiss and orientation restore before the ad.
+            kotlinx.coroutines.delay(400)
+        }
+        if (!lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            return@LaunchedEffect
+        }
+        com.threepointogames.movierecap.util.AdManager.showInterstitial(activity) {}
+    }
+
+    // Starts playback for real: analytics, watch history, grace counter.
+    fun beginPlayback(enterFullscreen: Boolean) {
+        playbackWasGraceFree =
+            com.threepointogames.movierecap.util.AdGateManager.isInGracePeriod(context)
+        com.threepointogames.movierecap.util.AdGateManager.recordVideoStart(context)
+        com.threepointogames.movierecap.util.AnalyticsManager.logVideoStart(movie.id, movie.title)
+        com.threepointogames.movierecap.util.WatchHistoryManager.saveMovieId(context, movie.id)
+        isVideoVisible = true
+        isPlayerPlaying = true
+        if (enterFullscreen) isFullscreen = true
+    }
+
+    // Watch Now / Fullscreen entry point: gate with the unlock dialog + rewarded ad unless
+    // the user is still in the new-user grace period (or ad-free, where no rewarded ad loads).
+    fun requestPlayback(enterFullscreen: Boolean) {
+        val gated = !com.threepointogames.movierecap.util.PurchaseManager.isAdFree &&
+            !com.threepointogames.movierecap.util.AdGateManager.isInGracePeriod(context) &&
+            com.threepointogames.movierecap.util.AdManager.isRewardedAdReady()
+        if (gated) {
+            shouldEnterFullscreenAfterAd = enterFullscreen
+            showUnlockDialog = true
+            com.threepointogames.movierecap.util.AnalyticsManager.logUnlockDialogShown(movie.id, movie.title)
+        } else {
+            beginPlayback(enterFullscreen)
         }
     }
 
@@ -498,28 +577,19 @@ fun DetailScreen(
             onDismiss = { 
                 showUnlockDialog = false
                 shouldEnterFullscreenAfterAd = false
+                com.threepointogames.movierecap.util.AnalyticsManager.logUnlockDialogDismissed(movie.id, movie.title)
             },
             onUnlock = {
                 showUnlockDialog = false
+                com.threepointogames.movierecap.util.AnalyticsManager.logUnlockDialogAccepted(movie.id, movie.title)
                 val activity = context as? android.app.Activity
                 if (activity != null) {
                     com.threepointogames.movierecap.util.AdManager.showRewarded(
                         activity,
                         onRewarded = {
-                            com.threepointogames.movierecap.util.AnalyticsManager.logVideoStart(
-                                movie.id,
-                                movie.title
-                            )
-                            com.threepointogames.movierecap.util.WatchHistoryManager.saveMovieId(
-                                activity,
-                                movie.id
-                            )
-                            isVideoVisible = true
-                            isPlayerPlaying = true
-                            if (shouldEnterFullscreenAfterAd) {
-                                isFullscreen = true
-                                shouldEnterFullscreenAfterAd = false
-                            }
+                            val enterFullscreen = shouldEnterFullscreenAfterAd
+                            shouldEnterFullscreenAfterAd = false
+                            beginPlayback(enterFullscreen)
                         },
                         onDismissed = {
                             shouldEnterFullscreenAfterAd = false
@@ -674,23 +744,7 @@ fun DetailScreen(
                         Button(
                             onClick = {
                                 if (!isVideoVisible) {
-                                    // Check Ad Readiness
-                                    if (com.threepointogames.movierecap.util.AdManager.isRewardedAdReady()) {
-                                        showUnlockDialog = true
-                                    } else {
-                                        // No Ad ready, play directly
-                                        com.threepointogames.movierecap.util.AnalyticsManager.logVideoStart(
-                                            movie.id,
-                                            movie.title
-                                        )
-                                        // Add to Watch History
-                                        com.threepointogames.movierecap.util.WatchHistoryManager.saveMovieId(
-                                            context,
-                                            movie.id
-                                        )
-                                        isVideoVisible = true
-                                        isPlayerPlaying = true
-                                    }
+                                    requestPlayback(enterFullscreen = false)
                                 } else {
                                     isPlayerPlaying = !isPlayerPlaying
                                 }
@@ -739,25 +793,7 @@ fun DetailScreen(
                             onClick = {
                                 // Fullscreen Button Click - Check for Ad
                                 if (!isVideoVisible) {
-                                    // Check Ad Readiness
-                                    if (com.threepointogames.movierecap.util.AdManager.isRewardedAdReady()) {
-                                        shouldEnterFullscreenAfterAd = true
-                                        showUnlockDialog = true
-                                    } else {
-                                        // No Ad ready, enter fullscreen directly
-                                        com.threepointogames.movierecap.util.AnalyticsManager.logVideoStart(
-                                            movie.id,
-                                            movie.title
-                                        )
-                                        // Add to Watch History
-                                        com.threepointogames.movierecap.util.WatchHistoryManager.saveMovieId(
-                                            context,
-                                            movie.id
-                                        )
-                                        isVideoVisible = true
-                                        isPlayerPlaying = true
-                                        isFullscreen = true
-                                    }
+                                    requestPlayback(enterFullscreen = true)
                                 } else {
                                     // Video already visible, just toggle fullscreen
                                     isFullscreen = true

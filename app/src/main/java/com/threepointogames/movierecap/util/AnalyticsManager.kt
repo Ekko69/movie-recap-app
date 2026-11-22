@@ -57,4 +57,28 @@ object AnalyticsManager {
             putString("movie_title", movieTitle)
         })
     }
+
+    fun logUnlockDialogShown(movieId: String, movieTitle: String) {
+        firebaseAnalytics?.logEvent("unlock_dialog_shown", movieBundle(movieId, movieTitle))
+    }
+
+    fun logUnlockDialogAccepted(movieId: String, movieTitle: String) {
+        firebaseAnalytics?.logEvent("unlock_dialog_accepted", movieBundle(movieId, movieTitle))
+    }
+
+    fun logUnlockDialogDismissed(movieId: String, movieTitle: String) {
+        firebaseAnalytics?.logEvent("unlock_dialog_dismissed", movieBundle(movieId, movieTitle))
+    }
+
+    /** Playback progress milestone; [percent] is 25, 50 or 75. */
+    fun logVideoProgress(movieId: String, movieTitle: String, percent: Int) {
+        firebaseAnalytics?.logEvent("video_progress", movieBundle(movieId, movieTitle).apply {
+            putLong("percent", percent.toLong())
+        })
+    }
+
+    private fun movieBundle(movieId: String, movieTitle: String) = Bundle().apply {
+        putString("movie_id", movieId)
+        putString("movie_title", movieTitle)
+    }
 }
