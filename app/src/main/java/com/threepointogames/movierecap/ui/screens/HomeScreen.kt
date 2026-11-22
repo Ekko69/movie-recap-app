@@ -394,16 +394,6 @@ fun HomeScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-            // Banner Ad Section — hidden for ad-free users
-            if (!com.threepointogames.movierecap.util.PurchaseManager.isAdFree) {
-                item(key = "banner_ad") {
-                    com.threepointogames.movierecap.ui.components.ReusableAdMobBanner(
-                        adView = adView,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                }
-            }
-
             // 0. Hero Section (Random)
             heroMovie?.let { movie ->
                 item(key = "hero_section") {
@@ -422,7 +412,7 @@ fun HomeScreen(
             // 0. Continue Watching Section (Added dynamically)
 
             
-            allCategories.forEach { category ->
+            allCategories.forEachIndexed { categoryIndex, category ->
                 item {
                     val categoryMovies = moviesByCategory[category] ?: emptyList()
                     // ... rest of code
@@ -451,6 +441,30 @@ fun HomeScreen(
                             )
                         }
                     )
+                }
+
+                // Banner Ad — hidden for ad-free users. Sits after the first category
+                // section, away from the hero, with clear spacing on both sides so it is
+                // never flush against tappable cards (accidental clicks hurt AdMob standing).
+                if (categoryIndex == 0 && !com.threepointogames.movierecap.util.PurchaseManager.isAdFree) {
+                    item(key = "banner_ad") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Ad",
+                                color = Color.Gray,
+                                fontSize = 10.sp,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                            com.threepointogames.movierecap.ui.components.ReusableAdMobBanner(
+                                adView = adView
+                            )
+                        }
+                    }
                 }
 
                 if (category == "Top Picks") {
