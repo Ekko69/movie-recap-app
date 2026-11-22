@@ -85,6 +85,27 @@ object AnalyticsManager {
         })
     }
 
+    /** The "Up next" overlay appeared after [movieId] ended, offering [nextMovieId]. */
+    fun logAutoplayNextShown(movieId: String, nextMovieId: String) {
+        firebaseAnalytics?.logEvent("autoplay_next_shown", nextBundle(movieId, nextMovieId))
+    }
+
+    /** The next recap was played; [trigger] is "auto" (countdown ended) or "manual" (Play now). */
+    fun logAutoplayNextAccepted(movieId: String, nextMovieId: String, trigger: String) {
+        firebaseAnalytics?.logEvent("autoplay_next_accepted", nextBundle(movieId, nextMovieId).apply {
+            putString("trigger", trigger)
+        })
+    }
+
+    fun logAutoplayNextCancelled(movieId: String, nextMovieId: String) {
+        firebaseAnalytics?.logEvent("autoplay_next_cancelled", nextBundle(movieId, nextMovieId))
+    }
+
+    private fun nextBundle(movieId: String, nextMovieId: String) = Bundle().apply {
+        putString("movie_id", movieId)
+        putString("next_movie_id", nextMovieId)
+    }
+
     private fun movieBundle(movieId: String, movieTitle: String) = Bundle().apply {
         putString("movie_id", movieId)
         putString("movie_title", movieTitle)

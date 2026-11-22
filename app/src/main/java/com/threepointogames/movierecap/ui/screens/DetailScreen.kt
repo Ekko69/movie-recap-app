@@ -68,6 +68,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.util.Base64
 import java.net.URL
@@ -89,7 +90,15 @@ import com.threepointogames.movierecap.util.ResumeRules
 @Composable
 fun DetailScreen(
     movie: Movie?,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** Catalogue used to pick the "Up next" recap when a video ends. */
+    allMovies: List<Movie> = emptyList(),
+    /** Start playback immediately, skipping the unlock gate (autoplayed next recap). */
+    autoStart: Boolean = false,
+    /** With [autoStart], start in fullscreen. */
+    startFullscreen: Boolean = false,
+    /** Navigate to [next]'s details, replacing this one, and autoplay it. */
+    onPlayNext: (next: Movie, fullscreen: Boolean) -> Unit = { _, _ -> }
 ) {
     if (movie == null) {
         Text("Movie not found", color = Color.White)
@@ -200,6 +209,15 @@ fun DetailScreen(
     var videoEndedSignal by remember { mutableStateOf(0) }
     var endInterstitialShown by remember { mutableStateOf(false) }
 
+    // Autoplay next: non-null while the "Up next" overlay is showing.
+    var upNextMovie by remember { mutableStateOf<Movie?>(null) }
+    var upNextSecondsLeft by remember { mutableStateOf(UP_NEXT_COUNTDOWN_SEC) }
+    // Next movie to navigate to once the screen is resumed (after the interstitial, if any).
+    var pendingNext by remember { mutableStateOf<Pair<Movie, Boolean>?>(null) }
+    // Mirrors the lifecycle so the countdown pauses, and nothing navigates, in the background.
+    var isResumed by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+
     // Resume playback: the saved position for this movie, re-read whenever the store changes.
     val progressRevision = PlaybackProgressManager.revision
     val savedProgress = remember(movie.id, progressRevision) {
@@ -246,6 +264,11 @@ fun DetailScreen(
             .apply {
                 playWhenReady = false // Do not auto-play. Wait for "Watch Now".
                 addListener(object : androidx.media3.common.Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        // The user scrubbed back and is watching again: drop the Up next card.
+                        if (isPlaying) upNextMovie = null
+                    }
+
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         if (playbackState == androidx.media3.common.Player.STATE_ENDED) {
                             com.threepointogames.movierecap.util.AnalyticsManager.logVideoComplete(
@@ -351,7 +374,9 @@ fun DetailScreen(
     val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) isResumed = true
             if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
+                isResumed = false
                 isPlayerPlaying = false
                 exoPlayer.pause()
                 saveProgress()
@@ -389,28 +414,6 @@ fun DetailScreen(
                 }
             }
         }
-    }
-
-    // End-of-video interstitial: once per playback, never for ad-free users or grace-period
-    // playbacks, and never while the app is in the background.
-    LaunchedEffect(videoEndedSignal) {
-        if (videoEndedSignal == 0 || endInterstitialShown) return@LaunchedEffect
-        if (com.threepointogames.movierecap.util.PurchaseManager.isAdFree) return@LaunchedEffect
-        if (playbackWasGraceFree) return@LaunchedEffect
-        if (!lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
-            return@LaunchedEffect
-        }
-        val activity = context as? android.app.Activity ?: return@LaunchedEffect
-        endInterstitialShown = true
-        if (isFullscreen) {
-            isFullscreen = false
-            // Let the fullscreen dialog dismiss and orientation restore before the ad.
-            kotlinx.coroutines.delay(400)
-        }
-        if (!lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
-            return@LaunchedEffect
-        }
-        com.threepointogames.movierecap.util.AdManager.showInterstitial(activity) {}
     }
 
     // Starts playback for real: analytics, watch history, grace counter. With [resumeFromMs]
@@ -457,12 +460,116 @@ fun DetailScreen(
         }
     }
 
+    // Autoplayed next recap: start right away, no unlock gate. Saveable so it runs once per
+    // details entry rather than again after a recomposition from scratch.
+    var autoStartHandled by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (autoStart && !autoStartHandled) {
+            autoStartHandled = true
+            beginPlayback(
+                enterFullscreen = startFullscreen,
+                resumeFromMs = savedProgress?.positionMs?.takeIf { canResume }
+            )
+        }
+    }
+
+    // Leaving a finished video (Up next accepted, or cancelled). Shows the end-of-video
+    // interstitial at most once per finished video, with the Phase 1 eligibility rules (not
+    // ad-free, not a grace-period playback, AdManager's own rate limit, app in foreground),
+    // then queues navigation to [next] if given. Fullscreen is left first, both so the ad has
+    // a normal window under it and so the old dialog restores orientation before the next
+    // screen re-enters fullscreen.
+    fun finishVideo(next: Movie?) {
+        val wasFullscreen = isFullscreen
+        val activity = context as? android.app.Activity
+        val adEligible = activity != null && !endInterstitialShown &&
+            !com.threepointogames.movierecap.util.PurchaseManager.isAdFree &&
+            !playbackWasGraceFree
+        scope.launch {
+            if (isFullscreen && (adEligible || next != null)) {
+                isFullscreen = false
+                kotlinx.coroutines.delay(400)
+            }
+            val proceed = { if (next != null) pendingNext = next to wasFullscreen }
+            if (adEligible && isResumed && activity != null) {
+                endInterstitialShown = true
+                com.threepointogames.movierecap.util.AdManager.showInterstitial(activity) { proceed() }
+            } else {
+                proceed()
+            }
+        }
+    }
+
+    fun acceptUpNext(auto: Boolean) {
+        val next = upNextMovie ?: return
+        upNextMovie = null
+        com.threepointogames.movierecap.util.AnalyticsManager.logAutoplayNextAccepted(
+            movie.id, next.id, if (auto) "auto" else "manual"
+        )
+        finishVideo(next)
+    }
+
+    fun cancelUpNext() {
+        val next = upNextMovie ?: return
+        upNextMovie = null
+        com.threepointogames.movierecap.util.AnalyticsManager.logAutoplayNextCancelled(movie.id, next.id)
+        finishVideo(null)
+    }
+
+    // Video ended: offer the next recap, or (nothing to offer) just the interstitial.
+    LaunchedEffect(videoEndedSignal) {
+        if (videoEndedSignal == 0) return@LaunchedEffect
+        val next = com.threepointogames.movierecap.util.NextMoviePicker.pick(
+            movie,
+            allMovies,
+            com.threepointogames.movierecap.util.WatchHistoryManager.getWatchedMovieIds(context)
+        )
+        if (next != null) {
+            upNextSecondsLeft = UP_NEXT_COUNTDOWN_SEC
+            upNextMovie = next
+            com.threepointogames.movierecap.util.AnalyticsManager.logAutoplayNextShown(movie.id, next.id)
+        } else {
+            finishVideo(null)
+        }
+    }
+
+    // Countdown. Keyed on isResumed, so backgrounding cancels it and returning resumes from
+    // the seconds left; it can never fire (and navigate) while the app is in the background.
+    LaunchedEffect(upNextMovie, isResumed) {
+        if (upNextMovie == null || !isResumed) return@LaunchedEffect
+        while (upNextSecondsLeft > 0) {
+            kotlinx.coroutines.delay(1000)
+            upNextSecondsLeft--
+        }
+        acceptUpNext(auto = true)
+    }
+
+    // Navigate only once resumed (e.g. after the interstitial is dismissed).
+    LaunchedEffect(pendingNext, isResumed) {
+        val target = pendingNext ?: return@LaunchedEffect
+        if (!isResumed) return@LaunchedEffect
+        pendingNext = null
+        onPlayNext(target.first, target.second)
+    }
+
     if (isFullscreen) {
         FullscreenPlayerDialog(
             exoPlayer = exoPlayer,
             landscape = fullscreenLandscape,
             onToggleOrientation = { fullscreenLandscape = !fullscreenLandscape },
-            onExit = { isFullscreen = false }
+            onExit = { isFullscreen = false },
+            controllerEnabled = upNextMovie == null,
+            overlay = {
+                upNextMovie?.let { next ->
+                    UpNextOverlay(
+                        next = next,
+                        secondsLeft = upNextSecondsLeft,
+                        onPlayNow = { acceptUpNext(auto = false) },
+                        onCancel = { cancelUpNext() },
+                        modifier = Modifier.matchParentSize()
+                    )
+                }
+            }
         )
     }
 
@@ -520,7 +627,8 @@ fun DetailScreen(
                     VideoPlayer(
                         exoPlayer = exoPlayer,
                         onFullscreenClick = { isFullscreen = true },
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        controllerEnabled = upNextMovie == null
                     )
                 } else {
                     // Show Thumbnail if not playing.
@@ -564,6 +672,18 @@ fun DetailScreen(
                             )
                     )
 
+                }
+
+                if (!isFullscreen) {
+                    upNextMovie?.let { next ->
+                        UpNextOverlay(
+                            next = next,
+                            secondsLeft = upNextSecondsLeft,
+                            onPlayNow = { acceptUpNext(auto = false) },
+                            onCancel = { cancelUpNext() },
+                            modifier = Modifier.matchParentSize()
+                        )
+                    }
                 }
 
                 // Back Button Overlay. This used to sit inside the else-branch above, so it
@@ -640,7 +760,15 @@ fun DetailScreen(
                                 if (!isVideoVisible) {
                                     requestPlayback(enterFullscreen = false)
                                 } else {
-                                    isPlayerPlaying = !isPlayerPlaying
+                                    // After the video ended (e.g. Up next cancelled), Watch
+                                    // replays from the start instead of doing nothing.
+                                    if (exoPlayer.playbackState == androidx.media3.common.Player.STATE_ENDED) {
+                                        exoPlayer.seekTo(0)
+                                        isPlayerPlaying = true
+                                        exoPlayer.play()
+                                    } else {
+                                        isPlayerPlaying = !isPlayerPlaying
+                                    }
                                 }
                             },
                             modifier = Modifier
@@ -1101,6 +1229,7 @@ private fun FullscreenPlayerDialog(
     landscape: Boolean,
     onToggleOrientation: () -> Unit,
     onExit: () -> Unit,
+    controllerEnabled: Boolean = true,
     overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -1196,7 +1325,8 @@ private fun FullscreenPlayerDialog(
             VideoPlayer(
                 exoPlayer = exoPlayer,
                 onFullscreenClick = { onExit() },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                controllerEnabled = controllerEnabled
             )
 
             // Fullscreen had no back affordance at all: the only way out was the shrink
@@ -1241,6 +1371,80 @@ private fun FullscreenPlayerDialog(
                 )
             }
             overlay()
+        }
+    }
+}
+
+private const val UP_NEXT_COUNTDOWN_SEC = 5
+
+/** "Up next" card drawn over the player when a video ends. */
+@Composable
+private fun UpNextOverlay(
+    next: Movie,
+    secondsLeft: Int,
+    onPlayNow: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .zIndex(5f)
+            .background(Color.Black.copy(alpha = 0.85f))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(128.dp)
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(6.dp))
+            ) {
+                com.threepointogames.movierecap.ui.components.MoviePosterImage(
+                    movie = next,
+                    preferFeatured = false,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Up next in $secondsLeft",
+                    color = Color.LightGray,
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Text(
+                    text = next.title,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Button(
+                        onClick = onPlayNow,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = com.threepointogames.movierecap.ui.theme.GomoPrimaryPink,
+                            contentColor = Color.White
+                        ),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Play now", fontSize = 13.sp)
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    TextButton(onClick = onCancel, modifier = Modifier.height(36.dp)) {
+                        Text("Cancel", color = Color.LightGray, fontSize = 13.sp)
+                    }
+                }
+            }
         }
     }
 }

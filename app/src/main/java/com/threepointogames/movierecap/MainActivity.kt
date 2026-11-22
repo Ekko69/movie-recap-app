@@ -19,6 +19,8 @@ import com.threepointogames.movierecap.ui.theme.MovieRecapTheme
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 
+private const val DETAILS_ROUTE = "details?autoplay={autoplay}&fullscreen={fullscreen}"
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,10 +87,34 @@ class MainActivity : ComponentActivity() {
                             onRetry = { loadAttempt++ }
                         )
                     }
-                    composable("details") {
-                         DetailScreen(
-                            movie = selectedMovie,
-                            onBack = { navController.popBackStack() }
+                    composable(
+                        DETAILS_ROUTE,
+                        arguments = listOf(
+                            androidx.navigation.navArgument("autoplay") {
+                                type = androidx.navigation.NavType.BoolType; defaultValue = false
+                            },
+                            androidx.navigation.navArgument("fullscreen") {
+                                type = androidx.navigation.NavType.BoolType; defaultValue = false
+                            }
+                        )
+                    ) { entry ->
+                        // Pin the movie per back-stack entry so a details entry that is being
+                        // replaced (autoplay next) is not rebound to the next movie mid-exit.
+                        val entryMovie = remember { selectedMovie }
+                        DetailScreen(
+                            movie = entryMovie,
+                            onBack = { navController.popBackStack() },
+                            allMovies = allMovies,
+                            autoStart = entry.arguments?.getBoolean("autoplay") ?: false,
+                            startFullscreen = entry.arguments?.getBoolean("fullscreen") ?: false,
+                            onPlayNext = { next, fullscreen ->
+                                selectedMovie = next
+                                // Replace this details entry so Back returns to where the
+                                // user came from, not through a chain of details screens.
+                                navController.navigate("details?autoplay=true&fullscreen=$fullscreen") {
+                                    popUpTo(DETAILS_ROUTE) { inclusive = true }
+                                }
+                            }
                         )
                     }
                     composable("all_movies") {

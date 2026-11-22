@@ -22,7 +22,9 @@ fun VideoPlayer(
     exoPlayer: ExoPlayer,
     onFullscreenClick: () -> Unit,
     onControllerVisibilityChanged: (Boolean) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** False hides and disables the player controls (e.g. while an overlay covers the video). */
+    controllerEnabled: Boolean = true
 ) {
     val context = LocalContext.current
 
@@ -67,7 +69,7 @@ fun VideoPlayer(
         update = { playerView ->
             // Ensure player is set and controls are enabled
             playerView.player = exoPlayer
-            playerView.useController = true
+            playerView.useController = controllerEnabled
             
             playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { visibility ->
                 onControllerVisibilityChanged(visibility == View.VISIBLE)
