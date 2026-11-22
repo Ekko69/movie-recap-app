@@ -241,6 +241,8 @@ object PurchaseManager {
      * [onError] is called on the main thread if the flow cannot start.
      */
     private fun launchFlow(activity: Activity, productId: String, onError: (String) -> Unit) {
+        // Not billing logic: tells the app-open ad not to fire when the user returns from Play.
+        AppOpenAdManager.notePurchaseFlowStarted()
         if (billingClient?.isReady != true) {
             connect()
             onError("Connecting to Google Play… Please try again in a moment.")

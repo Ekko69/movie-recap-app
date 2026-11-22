@@ -452,6 +452,16 @@ fun DetailScreen(
         }
     }
 
+    // While a video is on screen (inline or fullscreen) the app-open ad must not fire on
+    // return from background. Counted, since an outgoing details entry overlaps the next.
+    val videoOnScreen = isVideoVisible || isFullscreen
+    androidx.compose.runtime.DisposableEffect(videoOnScreen) {
+        if (videoOnScreen) com.threepointogames.movierecap.util.AppOpenAdManager.setVideoOnScreen(true)
+        onDispose {
+            if (videoOnScreen) com.threepointogames.movierecap.util.AppOpenAdManager.setVideoOnScreen(false)
+        }
+    }
+
     // Keep the rewarded (unlock gate) and interstitial preloaded. They are skipped while the
     // user is ad-free, so without this an expired ad-free pass would leave the gate open
     // until something else triggered a load. Both calls no-op if an ad is already loaded.

@@ -133,6 +133,7 @@ object AdManager {
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
                 Log.d(TAG, "Rewarded ad dismissed.")
+                AppOpenAdManager.setOtherFullScreenAdShowing(false)
                 rewardedAd = null
                 loadRewarded(activity)
                 if (!rewardEarned) onDismissed()
@@ -140,12 +141,14 @@ object AdManager {
 
             override fun onAdFailedToShowFullScreenContent(adError: AdError) {
                 Log.d(TAG, "Rewarded ad failed to show: ${adError.message}")
+                AppOpenAdManager.setOtherFullScreenAdShowing(false)
                 rewardedAd = null
                 onDismissed()
             }
 
             override fun onAdShowedFullScreenContent() {
                 Log.d(TAG, "Rewarded ad showed fullscreen content.")
+                AppOpenAdManager.setOtherFullScreenAdShowing(true)
                 rewardedAd = null
             }
         }
@@ -200,6 +203,7 @@ object AdManager {
         interstitialAd?.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
                 Log.d(TAG, "Ad dismissed.")
+                AppOpenAdManager.setOtherFullScreenAdShowing(false)
                 interstitialAd = null 
                 // Preload the next one immediately
                 loadInterstitial(activity) 
@@ -208,12 +212,14 @@ object AdManager {
 
             override fun onAdFailedToShowFullScreenContent(adError: AdError) {
                 Log.d(TAG, "Ad failed to show: ${adError.message}")
+                AppOpenAdManager.setOtherFullScreenAdShowing(false)
                 interstitialAd = null
                 onAdDismissed()
             }
 
             override fun onAdShowedFullScreenContent() {
                 Log.d(TAG, "Ad showed fullscreen content.")
+                AppOpenAdManager.setOtherFullScreenAdShowing(true)
                 interstitialAd = null 
                 
                 // Record timestamp for rate limiting

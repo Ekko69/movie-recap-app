@@ -111,6 +111,10 @@ object AnalyticsManager {
         firebaseAnalytics?.logEvent("adfree_pass_granted", Bundle().apply { putLong("hours", hours) })
     }
 
+    fun logAppOpenAdShown() {
+        firebaseAnalytics?.logEvent("app_open_ad_shown", null)
+    }
+
     private fun nextBundle(movieId: String, nextMovieId: String) = Bundle().apply {
         putString("movie_id", movieId)
         putString("next_movie_id", nextMovieId)
