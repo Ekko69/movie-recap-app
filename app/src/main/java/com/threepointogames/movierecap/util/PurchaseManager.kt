@@ -13,14 +13,16 @@ import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
 import com.android.billingclient.api.ConsumeParams
+import com.android.billingclient.api.PendingPurchasesParams
+import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
-import com.android.billingclient.api.queryProductDetails
-import com.android.billingclient.api.queryPurchasesAsync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 object PurchaseManager {
     private const val TAG = "PurchaseManager"
@@ -81,7 +83,9 @@ object PurchaseManager {
                     purchases?.forEach { handlePurchase(context.applicationContext, it, isLive = true) }
                 }
             }
-            .enablePendingPurchases()
+            .enablePendingPurchases(
+                PendingPurchasesParams.newBuilder().enableOneTimeProducts().build()
+            )
             .build()
 
         connect()
@@ -112,7 +116,7 @@ object PurchaseManager {
             val params = QueryPurchasesParams.newBuilder()
                 .setProductType(BillingClient.ProductType.INAPP)
                 .build()
-            val (billingResult, purchases) = billingClient!!.queryPurchasesAsync(params)
+            val (billingResult, purchases) = billingClient!!.queryPurchases(params)
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 Log.d(TAG, "Found ${purchases.size} existing purchase(s).")
                 purchases.forEach { handlePurchase(ctx, it) }
@@ -148,6 +152,27 @@ object PurchaseManager {
                     Log.d(TAG, "Price fetched for ${details.productId}: $price")
                 }
             }
+        }
+    }
+
+    // Coroutine wrappers over the Java callback API. The billing-ktx artifact for Billing 8
+    // ships Kotlin 2.1 metadata, which this project's Kotlin 1.8 compiler cannot read, so the
+    // plain `billing` artifact is used and these replace its suspend extensions.
+    private suspend fun BillingClient.queryPurchases(
+        params: QueryPurchasesParams
+    ): Pair<BillingResult, List<Purchase>> = suspendCancellableCoroutine { cont ->
+        queryPurchasesAsync(params) { result, purchases ->
+            if (cont.isActive) cont.resume(result to purchases)
+        }
+    }
+
+    private suspend fun BillingClient.queryProductDetails(
+        params: QueryProductDetailsParams
+    ): Pair<BillingResult, List<ProductDetails>> = suspendCancellableCoroutine { cont ->
+        // Billing 8 returns a QueryProductDetailsResult; unfetched products are reported
+        // separately rather than silently omitted.
+        queryProductDetailsAsync(params) { result, detailsResult ->
+            if (cont.isActive) cont.resume(result to detailsResult.productDetailsList)
         }
     }
 

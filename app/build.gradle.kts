@@ -19,7 +19,7 @@ val hasReleaseSigning = listOf(
 
 android {
     namespace = "com.threepointogames.movierecap"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.threepointogames.movierecap"
@@ -50,7 +50,8 @@ android {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -115,7 +116,10 @@ dependencies {
     implementation("com.google.android.gms:play-services-ads:22.6.0")
 
     // Google Play Billing
-    implementation("com.android.billingclient:billing-ktx:7.0.0")
+    implementation("com.android.billingclient:billing:8.3.0")
+
+    // GDPR consent (UMP)
+    implementation("com.google.android.ump:user-messaging-platform:4.0.0")
 
     // Firebase Analytics
     implementation(platform("com.google.firebase:firebase-bom:32.3.1"))
