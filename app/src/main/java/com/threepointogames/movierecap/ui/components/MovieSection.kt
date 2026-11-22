@@ -1,5 +1,8 @@
 package com.threepointogames.movierecap.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.threepointogames.movierecap.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,7 +68,7 @@ fun MovieSection(
                 IconButton(onClick = onSeeAllClick) {
                     Icon(
                         imageVector = androidx.compose.material.icons.Icons.Rounded.KeyboardArrowRight,
-                        contentDescription = "See All",
+                        contentDescription = stringResource(R.string.action_see_all),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(32.dp) // Slightly larger to match the bold look
                     )

@@ -1,5 +1,8 @@
 package com.threepointogames.movierecap.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.threepointogames.movierecap.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -40,7 +43,7 @@ fun UnlockDialog(
 ) {
     val context = LocalContext.current
     val productPrice = PurchaseManager.productPrice
-    val removeAdsLabel = if (productPrice.isNotEmpty()) "Remove Ads Forever — $productPrice" else "Remove Ads Forever"
+    val removeAdsLabel = if (productPrice.isNotEmpty()) stringResource(R.string.unlock_remove_ads_forever_price, productPrice) else stringResource(R.string.unlock_remove_ads_forever)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -121,7 +124,7 @@ fun UnlockDialog(
                     ) {
                          androidx.compose.foundation.Image(
                             painter = androidx.compose.ui.res.painterResource(id = com.threepointogames.movierecap.R.drawable.header_icon),
-                            contentDescription = "Unlock",
+                            contentDescription = stringResource(R.string.unlock_cd),
                             modifier = Modifier.size(70.dp).clip(CircleShape),
                             contentScale = androidx.compose.ui.layout.ContentScale.Fit
                         )
@@ -132,7 +135,7 @@ fun UnlockDialog(
                 
                 // Title
                 Text(
-                    text = "Unlock Movie",
+                    text = stringResource(R.string.unlock_title),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -142,7 +145,7 @@ fun UnlockDialog(
                 
                 // Description
                 Text(
-                    text = "Watch a short ad to unlock this content and enjoy uninterrupted viewing experience.",
+                    text = stringResource(R.string.unlock_body),
                     fontSize = 15.sp, // Slightly smaller for better fit
                     color = Color(0xFFAAAAAA), // Lighter gray for readability
                     textAlign = TextAlign.Center,
@@ -167,7 +170,7 @@ fun UnlockDialog(
                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Watch Ad & Unlock",
+                        text = stringResource(R.string.unlock_watch_ad),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -182,7 +185,7 @@ fun UnlockDialog(
                 ) {
                     Divider(modifier = Modifier.weight(1f), color = Color(0xFF444444))
                     Text(
-                        text = "  or  ",
+                        text = "  " + stringResource(R.string.unlock_or) + "  ",
                         color = Color(0xFF888888),
                         fontSize = 12.sp
                     )
@@ -222,7 +225,7 @@ fun UnlockDialog(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "One-time purchase · No banners · No interruptions · Forever",
+                    text = stringResource(R.string.unlock_perks),
                     fontSize = 11.sp,
                     color = Color(0xFF666666),
                     textAlign = TextAlign.Center

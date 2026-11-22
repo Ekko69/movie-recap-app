@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thai. Machine-generated: needs native-speaker review. -->
+<resources>
+    <!-- Common -->
+    <string name="action_back">ย้อนกลับ</string>
+    <string name="action_close">ปิด</string>
+    <string name="action_cancel">ยกเลิก</string>
+    <string name="action_retry">ลองอีกครั้ง</string>
+    <string name="action_delete">ลบ</string>
+    <string name="action_clear">ล้าง</string>
+    <string name="action_see_all">ดูทั้งหมด</string>
+    <string name="secure_payment_google_play">ชำระเงินอย่างปลอดภัยผ่าน Google Play</string>
+
+    <!-- Home -->
+    <string name="home_logo_cd">โลโก้ Movie Recap</string>
+    <string name="home_search">ค้นหา</string>
+    <string name="home_search_placeholder">ค้นหาภาพยนตร์…</string>
+    <string name="home_remove_ads">ลบโฆษณา</string>
+    <string name="home_support_developer">สนับสนุนผู้พัฒนา</string>
+    <string name="home_privacy_options">ตัวเลือกความเป็นส่วนตัว</string>
+    <string name="section_continue_watching">ดูต่อ</string>
+    <string name="section_recently_added">เพิ่มล่าสุด</string>
+    <string name="section_my_favorites">รายการโปรด</string>
+    <string name="section_recently_watched">ดูล่าสุด</string>
+    <string name="section_my_downloads">ดาวน์โหลดของฉัน</string>
+    <string name="section_all_movies">ภาพยนตร์ทั้งหมด</string>
+    <string name="ad_label">โฆษณา</string>
+    <string name="search_no_results">ไม่พบภาพยนตร์สำหรับ “%1$s”</string>
+    <string name="offline_title">โหลดภาพยนตร์ไม่สำเร็จ</string>
+    <string name="offline_body">ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="hero_get_details">ดูรายละเอียด</string>
+
+    <!-- Weekly Top 10 -->
+    <string name="top_ten_global">10 อันดับสรุปหนังยอดนิยมทั่วโลกประจำสัปดาห์</string>
+    <string name="top_ten_country">10 อันดับสรุปหนังยอดนิยมใน%1$sประจำสัปดาห์</string>
+    <string name="top_ten_item_cd">อันดับ %1$d, %2$s</string>
+    <string name="top_ten_item_recent_cd">อันดับ %1$d, %2$s, เพิ่มล่าสุด</string>
+    <string name="badge_recently_added">ใหม่</string>
+
+    <!-- Detail -->
+    <string name="movie_not_found">ไม่พบภาพยนตร์</string>
+    <string name="detail_watch_now">ดูเลย</string>
+    <string name="detail_watching">กำลังดู</string>
+    <string name="detail_resume">ดูต่อ %1$s</string>
+    <string name="detail_start_over">เริ่มใหม่</string>
+    <string name="detail_fullscreen">เต็มจอ</string>
+    <string name="detail_favorite">รายการโปรด</string>
+    <string name="detail_exit_fullscreen">ออกจากโหมดเต็มจอ</string>
+    <string name="detail_switch_portrait">เปลี่ยนเป็นเต็มจอแนวตั้ง</string>
+    <string name="detail_switch_landscape">เปลี่ยนเป็นเต็มจอแนวนอน</string>
+    <plurals name="up_next_in">
+        <item quantity="other">เรื่องถัดไปใน %d วินาที</item>
+    </plurals>
+    <string name="up_next_play_now">เล่นเลย</string>
+
+    <!-- Comments -->
+    <string name="comments_title">ความคิดเห็น</string>
+    <string name="comments_add_placeholder">แสดงความคิดเห็น…</string>
+    <string name="comments_reply_placeholder">ตอบกลับ %1$s…</string>
+    <string name="comments_send">ส่ง</string>
+    <string name="comments_send_reply">ส่งคำตอบ</string>
+    <string name="comments_reply">ตอบกลับ</string>
+    <string name="comments_empty">ยังไม่มีความคิดเห็น มาเริ่มพูดคุยกันเลย!</string>
+    <string name="comments_post_failed">โพสต์ความคิดเห็นไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+
+    <!-- All movies -->
+    <string name="sort">เรียงลำดับ</string>
+    <string name="sort_year_newest">ปี (ใหม่สุด)</string>
+    <string name="sort_year_oldest">ปี (เก่าสุด)</string>
+    <string name="sort_title_az">ชื่อเรื่อง (A–Z)</string>
+    <string name="sort_title_za">ชื่อเรื่อง (Z–A)</string>
+
+    <!-- Downloads -->
+    <string name="download">ดาวน์โหลด</string>
+    <string name="downloaded">ดาวน์โหลดแล้ว</string>
+    <string name="downloading">กำลังดาวน์โหลด</string>
+    <string name="downloading_ellipsis">กำลังดาวน์โหลด…</string>
+    <string name="download_movie_cd">ดาวน์โหลด %1$s</string>
+    <string name="downloading_percent_cd">กำลังดาวน์โหลด %1$d เปอร์เซ็นต์</string>
+    <string name="downloads_delete_title">ลบไฟล์ที่ดาวน์โหลด?</string>
+    <string name="downloads_delete_body">“%1$s” จะถูกลบออกจากอุปกรณ์นี้ คุณดาวน์โหลดใหม่ได้ แต่จะใช้อินเทอร์เน็ตมือถือ</string>
+    <string name="downloads_keep">เก็บไว้</string>
+    <plurals name="downloads_slots_used">
+        <item quantity="other">ใช้ช่องฟรีไปแล้ว %1$d จาก %2$d</item>
+    </plurals>
+    <string name="downloads_unlock_unlimited">⬆ ปลดล็อกไม่จำกัด — %1$s</string>
+    <string name="downloads_empty_title">ยังไม่มีการดาวน์โหลด</string>
+    <string name="downloads_empty_body">ค้นหาภาพยนตร์แล้วแตะ ⬇ เพื่อบันทึกไว้ดูแบบออฟไลน์</string>
+    <string name="downloads_play">▶ เล่น</string>
+    <string name="download_error_storage">ไม่สามารถใช้พื้นที่จัดเก็บได้</string>
+    <string name="download_error_space">พื้นที่จัดเก็บไม่เพียงพอ</string>
+    <string name="download_error_timeout">ดาวน์โหลดหมดเวลา ตรวจสอบการเชื่อมต่อ</string>
+    <string name="download_error_failed">ดาวน์โหลดไม่สำเร็จ โปรดลองอีกครั้ง</string>
+
+    <!-- Download limit paywall -->
+    <string name="dl_limit_unlock">ปลดล็อก</string>
+    <string name="dl_limit_unlimited">ไม่จำกัด</string>
+    <string name="dl_limit_movie_downloads">ดาวน์โหลดภาพยนตร์!</string>
+    <string name="dl_limit_body">ดาวน์โหลดภาพยนตร์ได้มากเท่าที่ต้องการ\nดูได้ทุกที่ทุกเวลา</string>
+    <string name="dl_limit_no_limits">ไม่มีข้อจำกัด!</string>
+    <string name="dl_feature_unlimited">ดาวน์โหลด\nไม่จำกัด</string>
+    <string name="dl_feature_hq">ดาวน์โหลด\nคุณภาพสูง</string>
+    <string name="dl_feature_offline">ดูออฟไลน์\nได้ทุกเวลา</string>
+    <string name="dl_unlock_now_for">ปลดล็อกเลย %1$s</string>
+    <string name="dl_secure_instant">ชำระเงินปลอดภัย  •  ใช้ได้ทันที</string>
+
+    <!-- Remove ads -->
+    <string name="remove_ads_price_label">%1$s — ลบโฆษณา</string>
+    <string name="remove_ads_thanks_title">ไม่มีโฆษณาแล้ว!</string>
+    <string name="remove_ads_thanks_body">ขอบคุณที่สนับสนุน! ตอนนี้คุณใช้ Movie Recap ได้เต็มรูปแบบโดยไม่มีอะไรมาขัดจังหวะ</string>
+    <string name="remove_ads_awesome">เยี่ยมเลย!</string>
+    <string name="remove_ads_title">ใช้งานแบบไม่มีโฆษณา</string>
+    <string name="remove_ads_body">ปลดล็อก Movie Recap เต็มรูปแบบด้วยการซื้อเพียงครั้งเดียว</string>
+    <string name="remove_ads_perk_banners">ไม่มีแบนเนอร์โฆษณาอีกต่อไป</string>
+    <string name="remove_ads_perk_interstitials">ข้ามโฆษณาคั่นได้ทันที</string>
+    <string name="remove_ads_perk_interruptions">ดูภาพยนตร์โดยไม่มีการขัดจังหวะ</string>
+    <string name="remove_ads_perk_lifetime">ใช้ได้ตลอดชีพบนอุปกรณ์นี้</string>
+    <string name="maybe_later">ไว้ทีหลัง</string>
+
+    <!-- Tip jar -->
+    <string name="tip_coffee">เลี้ยงกาแฟสักแก้ว</string>
+    <string name="tip_donut">เลี้ยงโดนัทสักชิ้น</string>
+    <string name="tip_pizza">เลี้ยงพิซซ่าสักถาด</string>
+    <string name="tip_burger">เลี้ยงเบอร์เกอร์สักชิ้น</string>
+    <string name="tip_feast">เลี้ยงมื้อใหญ่</string>
+    <string name="tip_title_small">สนับสนุน</string>
+    <string name="tip_title_big">ผู้พัฒนา</string>
+    <string name="tip_body">แอปนี้สร้างโดยคนคนเดียว ขนมเล็กๆ น้อยๆ ช่วยให้แอปไปต่อได้</string>
+    <string name="tip_no_strings">ไม่มีเงื่อนไขใดๆ!</string>
+    <string name="tip_thank_you">ขอบคุณ!</string>
+    <string name="tip_thanks_body">คุณทำให้ผู้พัฒนามีความสุขมาก ทุกการสนับสนุนช่วยให้ Movie Recap ไปต่อได้</string>
+
+    <!-- Unlock (rewarded ad) dialog -->
+    <string name="unlock_remove_ads_forever">ลบโฆษณาถาวร</string>
+    <string name="unlock_remove_ads_forever_price">ลบโฆษณาถาวร — %1$s</string>
+    <string name="unlock_cd">ปลดล็อก</string>
+    <string name="unlock_title">ปลดล็อกภาพยนตร์</string>
+    <string name="unlock_body">ดูโฆษณาสั้นๆ เพื่อปลดล็อกเนื้อหานี้และรับชมได้อย่างต่อเนื่อง</string>
+    <string name="unlock_watch_ad">ดูโฆษณาและปลดล็อก</string>
+    <string name="unlock_or">หรือ</string>
+    <string name="unlock_perks">ซื้อครั้งเดียว · ไม่มีแบนเนอร์ · ไม่มีการขัดจังหวะ · ตลอดไป</string>
+</resources>

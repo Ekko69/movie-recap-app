@@ -1,4 +1,150 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Movie Recap</string>
+    <string name="app_name" translatable="false">Movie Recap</string>
+
+    <!-- Common -->
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_see_all">See All</string>
+    <string name="secure_payment_google_play">Secure payment via Google Play</string>
+
+    <!-- Home -->
+    <string name="home_logo_cd">Movie Recap logo</string>
+    <string name="home_search">Search</string>
+    <string name="home_search_placeholder">Search any movies…</string>
+    <string name="home_remove_ads">Remove Ads</string>
+    <string name="home_support_developer">Support the Developer</string>
+    <string name="home_privacy_options">Privacy options</string>
+    <string name="section_continue_watching">Continue Watching</string>
+    <string name="section_recently_added">Recently Added</string>
+    <string name="section_my_favorites">My Favorites</string>
+    <string name="section_recently_watched">Recently Watched</string>
+    <string name="section_my_downloads">My Downloads</string>
+    <string name="section_all_movies">All Movies</string>
+    <string name="ad_label">Ad</string>
+    <string name="search_no_results">No movies found for “%1$s”</string>
+    <string name="offline_title">We couldn\'t load movies</string>
+    <string name="offline_body">Check your connection and try again.</string>
+    <string name="hero_get_details">Get More Details</string>
+
+    <!-- Weekly Top 10 -->
+    <string name="top_ten_global">Top 10 Global Movie Recaps This Week</string>
+    <!-- %1$s is the localized country name, e.g. "the Philippines" -->
+    <string name="top_ten_country">Top 10 Movie Recaps in %1$s This Week</string>
+    <string name="top_ten_item_cd">Number %1$d, %2$s</string>
+    <string name="top_ten_item_recent_cd">Number %1$d, %2$s, recently added</string>
+    <!-- Small badge on a Top 10 poster -->
+    <string name="badge_recently_added">Recently Added</string>
+
+    <!-- Detail -->
+    <string name="movie_not_found">Movie not found</string>
+    <string name="detail_watch_now">Watch Now</string>
+    <string name="detail_watching">Watching</string>
+    <!-- %1$s is a playback position such as 12:34 -->
+    <string name="detail_resume">Resume %1$s</string>
+    <string name="detail_start_over">Start over</string>
+    <string name="detail_fullscreen">Fullscreen</string>
+    <string name="detail_favorite">Favorite</string>
+    <string name="detail_exit_fullscreen">Exit fullscreen</string>
+    <string name="detail_switch_portrait">Switch to portrait fullscreen</string>
+    <string name="detail_switch_landscape">Switch to landscape fullscreen</string>
+    <plurals name="up_next_in">
+        <item quantity="one">Up next in %d second</item>
+        <item quantity="other">Up next in %d seconds</item>
+    </plurals>
+    <string name="up_next_play_now">Play now</string>
+
+    <!-- Comments -->
+    <string name="comments_title">Comments</string>
+    <string name="comments_add_placeholder">Add a comment…</string>
+    <string name="comments_reply_placeholder">Reply to %1$s…</string>
+    <string name="comments_counter" translatable="false">%1$d/%2$d</string>
+    <string name="comments_send">Send</string>
+    <string name="comments_send_reply">Send reply</string>
+    <string name="comments_reply">Reply</string>
+    <string name="comments_empty">No comments yet. Start the discussion!</string>
+    <string name="comments_post_failed">Couldn\'t post your comment. Check your connection and try again.</string>
+
+    <!-- All movies -->
+    <string name="sort">Sort</string>
+    <string name="sort_year_newest">Year (Newest)</string>
+    <string name="sort_year_oldest">Year (Oldest)</string>
+    <string name="sort_title_az">Title (A–Z)</string>
+    <string name="sort_title_za">Title (Z–A)</string>
+
+    <!-- Downloads -->
+    <string name="download">Download</string>
+    <string name="downloaded">Downloaded</string>
+    <string name="downloading">Downloading</string>
+    <string name="downloading_ellipsis">Downloading…</string>
+    <string name="download_movie_cd">Download %1$s</string>
+    <string name="downloading_percent_cd">Downloading, %1$d%%</string>
+    <string name="downloads_delete_title">Delete download?</string>
+    <string name="downloads_delete_body">“%1$s” will be removed from this device. You can download it again, which will use mobile data.</string>
+    <string name="downloads_keep">Keep</string>
+    <!-- %1$d used, %2$d total free slots; quantity follows the total -->
+    <plurals name="downloads_slots_used">
+        <item quantity="one">%1$d of %2$d free slot used</item>
+        <item quantity="other">%1$d of %2$d free slots used</item>
+    </plurals>
+    <string name="downloads_unlock_unlimited">⬆ Unlock Unlimited — %1$s</string>
+    <string name="downloads_empty_title">No downloads yet</string>
+    <string name="downloads_empty_body">Find a movie and tap ⬇ to save it for offline viewing.</string>
+    <string name="downloads_play">▶ Play</string>
+    <string name="download_error_storage">Storage not available</string>
+    <string name="download_error_space">Not enough storage space</string>
+    <string name="download_error_timeout">Download timed out. Check your connection.</string>
+    <string name="download_error_failed">Download failed. Please try again.</string>
+
+    <!-- Download limit paywall -->
+    <string name="dl_limit_unlock">Unlock</string>
+    <string name="dl_limit_unlimited">UNLIMITED</string>
+    <string name="dl_limit_movie_downloads">MOVIE DOWNLOADS!</string>
+    <string name="dl_limit_body">Download as many movies as you want.\nWatch anytime, anywhere.</string>
+    <string name="dl_limit_no_limits">No limits!</string>
+    <string name="dl_feature_unlimited">Unlimited\nDownloads</string>
+    <string name="dl_feature_hq">High Quality\nDownloads</string>
+    <string name="dl_feature_offline">Watch Offline\nAnytime</string>
+    <string name="dl_unlock_now_for">UNLOCK NOW FOR %1$s</string>
+    <string name="dl_secure_instant">Secure payment  •  Instant access</string>
+
+    <!-- Remove ads -->
+    <string name="remove_ads_price_label">%1$s — Remove Ads</string>
+    <string name="remove_ads_thanks_title">You\'re Ad-Free!</string>
+    <string name="remove_ads_thanks_body">Thank you for your support! You\'re getting the full Movie Recap experience with zero interruptions.</string>
+    <string name="remove_ads_awesome">Awesome!</string>
+    <string name="remove_ads_title">Go Ad-Free</string>
+    <string name="remove_ads_body">Unlock the full Movie Recap experience with a single one-time purchase.</string>
+    <string name="remove_ads_perk_banners">No banner ads — ever again</string>
+    <string name="remove_ads_perk_interstitials">Skip interstitial ads instantly</string>
+    <string name="remove_ads_perk_interruptions">Watch movies without interruptions</string>
+    <string name="remove_ads_perk_lifetime">Lifetime access on this device</string>
+    <string name="maybe_later">Maybe Later</string>
+
+    <!-- Tip jar -->
+    <string name="tip_coffee">Buy me a Coffee</string>
+    <string name="tip_donut">Buy me a Donut</string>
+    <string name="tip_pizza">Buy me a Pizza</string>
+    <string name="tip_burger">Buy me a Burger</string>
+    <string name="tip_feast">Treat me to a Feast</string>
+    <string name="tip_title_small">Support the</string>
+    <string name="tip_title_big">DEVELOPER</string>
+    <string name="tip_body">This app is made by one person. A small treat keeps it going.</string>
+    <string name="tip_no_strings">No strings attached!</string>
+    <string name="tip_thank_you">THANK YOU!</string>
+    <string name="tip_thanks_body">You just made a developer\'s day. Every treat goes straight into keeping Movie Recap running.</string>
+
+    <!-- Unlock (rewarded ad) dialog -->
+    <string name="unlock_remove_ads_forever">Remove Ads Forever</string>
+    <string name="unlock_remove_ads_forever_price">Remove Ads Forever — %1$s</string>
+    <string name="unlock_cd">Unlock</string>
+    <string name="unlock_title">Unlock Movie</string>
+    <string name="unlock_body">Watch a short ad to unlock this content and enjoy uninterrupted viewing experience.</string>
+    <string name="unlock_watch_ad">Watch Ad &amp; Unlock</string>
+    <string name="unlock_or">or</string>
+    <string name="unlock_perks">One-time purchase · No banners · No interruptions · Forever</string>
 </resources>

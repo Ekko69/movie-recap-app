@@ -33,6 +33,7 @@ class MovieRepository(context: Context) {
     // (seen on device in airplane mode). Blocking work runs in withContext instead, so each
     // emission is delivered before the next step starts.
     fun movieUpdates(): Flow<List<Movie>> = flow {
+        val startMs = android.os.SystemClock.elapsedRealtime()
         val cached = withContext(Dispatchers.IO) {
             cache.read()?.let { cachedJson ->
                 try {
@@ -45,7 +46,7 @@ class MovieRepository(context: Context) {
         }
         if (cached != null) {
             if (cached.isNotEmpty()) {
-                Log.d(TAG, "Movie list cache hit: ${cached.size} movies")
+                Log.d(TAG, "Movie list cache hit: ${cached.size} movies in ${android.os.SystemClock.elapsedRealtime() - startMs} ms")
                 emit(arrange(cached))
             }
         } else {

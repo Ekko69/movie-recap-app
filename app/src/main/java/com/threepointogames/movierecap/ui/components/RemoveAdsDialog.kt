@@ -1,5 +1,8 @@
 package com.threepointogames.movierecap.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.threepointogames.movierecap.R
+
 import android.app.Activity
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -38,7 +41,7 @@ fun RemoveAdsDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val isAdFree = PurchaseManager.isAdFree
     val productPrice = PurchaseManager.productPrice
-    val priceLabel = if (productPrice.isNotEmpty()) "$productPrice — Remove Ads" else "Remove Ads"
+    val priceLabel = if (productPrice.isNotEmpty()) stringResource(R.string.remove_ads_price_label, productPrice) else stringResource(R.string.home_remove_ads)
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -57,13 +60,13 @@ fun RemoveAdsDialog(onDismiss: () -> Unit) {
                 )
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "You're Ad-Free!",
+                    text = stringResource(R.string.remove_ads_thanks_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = Color.White
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Thank you for your support! You're getting the full Movie Recap experience with zero interruptions.",
+                    text = stringResource(R.string.remove_ads_thanks_body),
                     color = Color.LightGray,
                     textAlign = TextAlign.Center,
                     fontSize = 14.sp,
@@ -76,18 +79,18 @@ fun RemoveAdsDialog(onDismiss: () -> Unit) {
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Awesome!", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(stringResource(R.string.remove_ads_awesome), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             } else {
                 // Header
                 Text(
-                    text = "Go Ad-Free",
+                    text = stringResource(R.string.remove_ads_title),
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                     color = Color.White
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Unlock the full Movie Recap experience with a single one-time purchase.",
+                    text = stringResource(R.string.remove_ads_body),
                     color = Color.LightGray,
                     textAlign = TextAlign.Center,
                     fontSize = 13.sp,
@@ -99,13 +102,13 @@ fun RemoveAdsDialog(onDismiss: () -> Unit) {
                 Spacer(modifier = Modifier.height(20.dp))
 
                 // Perks list
-                PerkRow(emoji = "🚫", text = "No banner ads — ever again")
+                PerkRow(emoji = "🚫", text = stringResource(R.string.remove_ads_perk_banners))
                 Spacer(modifier = Modifier.height(12.dp))
-                PerkRow(emoji = "⚡", text = "Skip interstitial ads instantly")
+                PerkRow(emoji = "⚡", text = stringResource(R.string.remove_ads_perk_interstitials))
                 Spacer(modifier = Modifier.height(12.dp))
-                PerkRow(emoji = "🎬", text = "Watch movies without interruptions")
+                PerkRow(emoji = "🎬", text = stringResource(R.string.remove_ads_perk_interruptions))
                 Spacer(modifier = Modifier.height(12.dp))
-                PerkRow(emoji = "♾️", text = "Lifetime access on this device")
+                PerkRow(emoji = "♾️", text = stringResource(R.string.remove_ads_perk_lifetime))
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -137,7 +140,7 @@ fun RemoveAdsDialog(onDismiss: () -> Unit) {
 
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Secure payment via Google Play",
+                    text = stringResource(R.string.secure_payment_google_play),
                     color = Color.Gray,
                     fontSize = 11.sp,
                     textAlign = TextAlign.Center
@@ -145,7 +148,7 @@ fun RemoveAdsDialog(onDismiss: () -> Unit) {
 
                 Spacer(modifier = Modifier.height(4.dp))
                 TextButton(onClick = onDismiss) {
-                    Text("Maybe Later", color = Color.Gray, fontSize = 13.sp)
+                    Text(stringResource(R.string.maybe_later), color = Color.Gray, fontSize = 13.sp)
                 }
             }
         }

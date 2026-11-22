@@ -104,10 +104,21 @@ object WeeklyTopTen {
 
     private val ISO_COUNTRIES: Set<String> = Locale.getISOCountries().toSet()
 
+    /** English title; the UI uses the localized string resources with [countryForTitle]. */
     fun title(countryCode: String?): String {
-        val code = normalizeCountry(countryCode) ?: return "Top 10 Global Movie Recaps This Week"
-        val name = Locale("", code).getDisplayCountry(Locale.ENGLISH)
-        val article = if (code in TAKES_THE) "the " else ""
-        return "Top 10 Movie Recaps in $article$name This Week"
+        val name = countryForTitle(countryCode, Locale.ENGLISH)
+            ?: return "Top 10 Global Movie Recaps This Week"
+        return "Top 10 Movie Recaps in $name This Week"
+    }
+
+    /**
+     * The country as it reads inside the Top 10 title in [locale]'s language, or null for the
+     * global list. Only English takes a definite article ("the Philippines").
+     */
+    fun countryForTitle(countryCode: String?, locale: Locale): String? {
+        val code = normalizeCountry(countryCode) ?: return null
+        val name = Locale("", code).getDisplayCountry(locale)
+        val article = if (locale.language == "en" && code in TAKES_THE) "the " else ""
+        return article + name
     }
 }

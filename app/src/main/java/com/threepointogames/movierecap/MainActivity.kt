@@ -1,5 +1,7 @@
 package com.threepointogames.movierecap
 
+import com.threepointogames.movierecap.R
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -167,7 +169,13 @@ class MainActivity : ComponentActivity() {
                         
                         AllMoviesScreen(
                             movies = categoryMovies,
-                            title = categoryName,
+                            // Built-in rows are route keys; backend category names stay as-is.
+                            title = when (categoryName) {
+                                "Recently Watched" -> androidx.compose.ui.res.stringResource(R.string.section_recently_watched)
+                                "Favorites" -> androidx.compose.ui.res.stringResource(R.string.section_my_favorites)
+                                "Recently Added" -> androidx.compose.ui.res.stringResource(R.string.section_recently_added)
+                                else -> categoryName
+                            },
                             onMovieClick = { movie ->
                                 selectedMovie = movie
                                 navController.navigate("details")

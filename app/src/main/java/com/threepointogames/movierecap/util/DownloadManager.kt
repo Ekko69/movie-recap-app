@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.mutableStateListOf
+import com.threepointogames.movierecap.R
 import com.threepointogames.movierecap.model.Movie
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -119,7 +120,7 @@ object DownloadManager {
 
         activeJobs[movie.id] = scope.launch {
             val dir = ctx.getExternalFilesDir("downloads") ?: run {
-                withContext(Dispatchers.Main) { onError("Storage not available") }
+                withContext(Dispatchers.Main) { onError(ctx.getString(R.string.download_error_storage)) }
                 return@launch
             }
             val file = File(dir, "${movie.id}.mp4")
@@ -194,9 +195,9 @@ object DownloadManager {
                     activeJobs.remove(movie.id)
                     downloadProgress.remove(movie.id)
                     val msg = when {
-                        e.message?.contains("space", ignoreCase = true) == true -> "Not enough storage space"
-                        e is java.net.SocketTimeoutException -> "Download timed out. Check your connection."
-                        else -> "Download failed. Please try again."
+                        e.message?.contains("space", ignoreCase = true) == true -> ctx.getString(R.string.download_error_space)
+                        e is java.net.SocketTimeoutException -> ctx.getString(R.string.download_error_timeout)
+                        else -> ctx.getString(R.string.download_error_failed)
                     }
                     onError(msg)
                 }

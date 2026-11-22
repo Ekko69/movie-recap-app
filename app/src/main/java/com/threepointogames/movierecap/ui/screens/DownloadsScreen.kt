@@ -1,5 +1,8 @@
 package com.threepointogames.movierecap.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.threepointogames.movierecap.R
+
 import android.app.Activity
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -79,15 +82,14 @@ fun DownloadsScreen(
             containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Text(
-                    "Delete download?",
+                    stringResource(R.string.downloads_delete_title),
                     color = Color.White,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    "\"${target.title}\" will be removed from this device. " +
-                        "You can download it again, which will use mobile data.",
+                    stringResource(R.string.downloads_delete_body, target.title),
                     color = Color.LightGray,
                     fontSize = 14.sp
                 )
@@ -97,12 +99,12 @@ fun DownloadsScreen(
                     DownloadManager.deleteDownload(target.id)
                     pendingDelete = null
                 }) {
-                    Text("Delete", color = Color(0xFFE05252), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_delete), color = Color(0xFFE05252), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(onClick = { pendingDelete = null }) {
-                    Text("Keep", color = Color.LightGray)
+                    Text(stringResource(R.string.downloads_keep), color = Color.LightGray)
                 }
             }
         )
@@ -134,10 +136,10 @@ fun DownloadsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = Color.White)
                 }
                 Text(
-                    "My Downloads",
+                    stringResource(R.string.section_my_downloads),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -162,7 +164,12 @@ fun DownloadsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "$count of ${DownloadManager.FREE_LIMIT} free slots used",
+                            com.threepointogames.movierecap.ui.pluralString(
+                                R.plurals.downloads_slots_used,
+                                DownloadManager.FREE_LIMIT,
+                                count,
+                                DownloadManager.FREE_LIMIT
+                            ),
                             fontSize = 13.sp,
                             color = Color.Gray
                         )
@@ -176,7 +183,7 @@ fun DownloadsScreen(
                         ) {
                             val price = PurchaseManager.productPriceDownloads.ifEmpty { "$4" }
                             Text(
-                                "⬆ Unlock Unlimited — $price",
+                                stringResource(R.string.downloads_unlock_unlimited, price),
                                 fontSize = 11.sp,
                                 color = Color(0xFF4ADE80)
                             )
@@ -207,14 +214,14 @@ fun DownloadsScreen(
                             Text("⬇", fontSize = 48.sp)
                             Spacer(Modifier.height(16.dp))
                             Text(
-                                "No downloads yet",
+                                stringResource(R.string.downloads_empty_title),
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "Find a movie and tap ⬇ to save it for offline viewing.",
+                                stringResource(R.string.downloads_empty_body),
                                 fontSize = 13.sp,
                                 color = Color.Gray,
                                 textAlign = TextAlign.Center
@@ -296,7 +303,7 @@ private fun DownloadedMovieRow(
                 horizontal = 10.dp, vertical = 6.dp
             )
         ) {
-            Text("▶ Play", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.downloads_play), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(6.dp))
         IconButton(
@@ -309,7 +316,7 @@ private fun DownloadedMovieRow(
         ) {
             Icon(
                 Icons.Default.Delete,
-                contentDescription = "Delete",
+                contentDescription = stringResource(R.string.action_delete),
                 tint = Color(0xFFE05252),
                 modifier = Modifier.size(18.dp)
             )

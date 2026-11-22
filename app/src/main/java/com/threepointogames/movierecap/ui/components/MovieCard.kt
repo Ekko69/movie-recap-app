@@ -1,5 +1,8 @@
 package com.threepointogames.movierecap.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.threepointogames.movierecap.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -172,7 +175,7 @@ fun MovieCard(
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    "Downloading...",
+                                    stringResource(R.string.downloading_ellipsis),
                                     fontSize = 10.sp,
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold
@@ -196,7 +199,7 @@ fun MovieCard(
                             .clickable(
                                 enabled = !isDownloaded && !isDownloading,
                                 role = androidx.compose.ui.semantics.Role.Button,
-                                onClickLabel = "Download ${movie.title}"
+                                onClickLabel = stringResource(R.string.download_movie_cd, movie.title)
                             ) { onDownloadClick(movie) },
                         contentAlignment = Alignment.Center
                     ) {
@@ -212,9 +215,9 @@ fun MovieCard(
                             // State-aware so TalkBack doesn't announce "Download" for a
                             // movie that is already downloaded.
                             contentDescription = when {
-                                isDownloaded -> "Downloaded"
-                                isDownloading -> "Downloading, ${progress ?: 0} percent"
-                                else -> "Download"
+                                isDownloaded -> stringResource(R.string.downloaded)
+                                isDownloading -> stringResource(R.string.downloading_percent_cd, progress ?: 0)
+                                else -> stringResource(R.string.download)
                             },
                             modifier = Modifier.size(16.dp),
                             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(iconTint)

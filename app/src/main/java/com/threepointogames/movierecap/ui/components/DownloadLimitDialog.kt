@@ -1,5 +1,9 @@
 package com.threepointogames.movierecap.ui.components
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -78,10 +82,15 @@ fun DownloadLimitDialog(
                 ) { onDismiss() },
             contentAlignment = Alignment.Center
         ) {
+            // Scrolls when the copy is taller than the screen (longer Burmese/Thai text on
+            // small phones pushed the bottom of the card off-screen).
             Box(
                 modifier = Modifier
+                    .padding(vertical = 24.dp)
                     .width(340.dp)
+                    .clip(RoundedCornerShape(24.dp))
                     .background(Color.White, RoundedCornerShape(24.dp))
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
                     .clickable(enabled = false) {}
             ) {
                 // Close button
@@ -93,7 +102,7 @@ fun DownloadLimitDialog(
                 ) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Close",
+                        contentDescription = stringResource(R.string.action_close),
                         tint = Color(0xFF9CA3AF),
                         modifier = Modifier.size(20.dp)
                     )
@@ -124,16 +133,16 @@ fun DownloadLimitDialog(
                     Spacer(Modifier.height(20.dp))
 
                     // Title
-                    Text("Unlock", fontSize = 20.sp, fontWeight = FontWeight.Normal, color = TextDark)
+                    Text(stringResource(R.string.dl_limit_unlock), fontSize = 20.sp, fontWeight = FontWeight.Normal, color = TextDark)
                     Text(
-                        "UNLIMITED",
+                        stringResource(R.string.dl_limit_unlimited),
                         fontSize = 36.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Purple,
                         letterSpacing = 1.sp
                     )
                     Text(
-                        "MOVIE DOWNLOADS!",
+                        stringResource(R.string.dl_limit_movie_downloads),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextDark,
@@ -143,13 +152,16 @@ fun DownloadLimitDialog(
                     Spacer(Modifier.height(14.dp))
 
                     // Subtitle with "No limits!" in purple
+                    val body = stringResource(R.string.dl_limit_body)
+                    val noLimits = stringResource(R.string.dl_limit_no_limits)
                     Text(
                         buildAnnotatedString {
                             withStyle(SpanStyle(color = TextMuted)) {
-                                append("Download as many movies as you want.\nWatch anytime, anywhere. ")
+                                append(body)
+                                append(" ")
                             }
                             withStyle(SpanStyle(color = Purple, fontWeight = FontWeight.Bold)) {
-                                append("No limits!")
+                                append(noLimits)
                             }
                         },
                         fontSize = 14.sp,
@@ -165,21 +177,21 @@ fun DownloadLimitDialog(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.Top
                     ) {
-                        FeatureItem(R.drawable.ic_infinity, "Unlimited\nDownloads")
+                        FeatureItem(R.drawable.ic_infinity, stringResource(R.string.dl_feature_unlimited))
                         Box(
                             modifier = Modifier
                                 .width(1.dp)
                                 .height(72.dp)
                                 .background(BorderGray)
                         )
-                        FeatureItem(R.drawable.ic_download, "High Quality\nDownloads")
+                        FeatureItem(R.drawable.ic_download, stringResource(R.string.dl_feature_hq))
                         Box(
                             modifier = Modifier
                                 .width(1.dp)
                                 .height(72.dp)
                                 .background(BorderGray)
                         )
-                        FeatureItem(R.drawable.ic_phone_outline, "Watch Offline\nAnytime")
+                        FeatureItem(R.drawable.ic_phone_outline, stringResource(R.string.dl_feature_offline))
                     }
 
                     Spacer(Modifier.height(28.dp))
@@ -199,7 +211,7 @@ fun DownloadLimitDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            "UNLOCK NOW FOR $price",
+                            stringResource(R.string.dl_unlock_now_for, price),
                             color = Color.White,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -219,7 +231,7 @@ fun DownloadLimitDialog(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            "Secure payment  •  Instant access",
+                            stringResource(R.string.dl_secure_instant),
                             fontSize = 12.sp,
                             color = TextMuted
                         )

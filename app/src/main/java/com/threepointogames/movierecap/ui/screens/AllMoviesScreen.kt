@@ -1,5 +1,8 @@
 package com.threepointogames.movierecap.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.threepointogames.movierecap.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +47,7 @@ fun AllMoviesScreen(
     movies: List<Movie>,
     onMovieClick: (Movie) -> Unit,
     onBack: () -> Unit,
-    title: String = "All Movies"
+    title: String = stringResource(R.string.section_all_movies)
 ) {
     var sortOption by remember { mutableStateOf(SortOption.NONE) }
     var isSortMenuExpanded by remember { mutableStateOf(false) }
@@ -77,7 +80,7 @@ fun AllMoviesScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.action_back),
                             tint = Color.White
                         )
                     }
@@ -87,7 +90,7 @@ fun AllMoviesScreen(
                         IconButton(onClick = { isSortMenuExpanded = true }) {
                             Icon(
                                 imageVector = Icons.Default.List,
-                                contentDescription = "Sort",
+                                contentDescription = stringResource(R.string.sort),
                                 tint = Color.White
                             )
                         }
@@ -96,19 +99,19 @@ fun AllMoviesScreen(
                             onDismissRequest = { isSortMenuExpanded = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Year (Newest)") },
+                                text = { Text(stringResource(R.string.sort_year_newest)) },
                                 onClick = { sortOption = SortOption.YEAR_DESC; isSortMenuExpanded = false }
                             )
                             DropdownMenuItem(
-                                text = { Text("Year (Oldest)") },
+                                text = { Text(stringResource(R.string.sort_year_oldest)) },
                                 onClick = { sortOption = SortOption.YEAR_ASC; isSortMenuExpanded = false }
                             )
                             DropdownMenuItem(
-                                text = { Text("Title (A-Z)") },
+                                text = { Text(stringResource(R.string.sort_title_az)) },
                                 onClick = { sortOption = SortOption.TITLE_ASC; isSortMenuExpanded = false }
                             )
                             DropdownMenuItem(
-                                text = { Text("Title (Z-A)") },
+                                text = { Text(stringResource(R.string.sort_title_za)) },
                                 onClick = { sortOption = SortOption.TITLE_DESC; isSortMenuExpanded = false }
                             )
                         }

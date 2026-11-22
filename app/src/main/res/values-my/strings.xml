@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Burmese (Myanmar Unicode, not Zawgyi). Machine-generated: needs native-speaker review. -->
+<resources>
+    <!-- Common -->
+    <string name="action_back">နောက်သို့</string>
+    <string name="action_close">ပိတ်ရန်</string>
+    <string name="action_cancel">မလုပ်တော့ပါ</string>
+    <string name="action_retry">ထပ်ကြိုးစားရန်</string>
+    <string name="action_delete">ဖျက်ရန်</string>
+    <string name="action_clear">ရှင်းရန်</string>
+    <string name="action_see_all">အားလုံးကြည့်ရန်</string>
+    <string name="secure_payment_google_play">Google Play ဖြင့် လုံခြုံစွာ ငွေပေးချေပါ</string>
+
+    <!-- Home -->
+    <string name="home_logo_cd">Movie Recap လိုဂို</string>
+    <string name="home_search">ရှာရန်</string>
+    <string name="home_search_placeholder">ရုပ်ရှင်များ ရှာပါ…</string>
+    <string name="home_remove_ads">ကြော်ငြာ ဖယ်ရှားရန်</string>
+    <string name="home_support_developer">ဖန်တီးသူကို ပံ့ပိုးရန်</string>
+    <string name="home_privacy_options">ကိုယ်ရေးအချက်အလက် ဆက်တင်များ</string>
+    <string name="section_continue_watching">ဆက်ကြည့်ရန်</string>
+    <string name="section_recently_added">မကြာသေးမီက ထည့်ထားသည်</string>
+    <string name="section_my_favorites">ကျွန်ုပ်၏ အကြိုက်များ</string>
+    <string name="section_recently_watched">မကြာသေးမီက ကြည့်ခဲ့သည်</string>
+    <string name="section_my_downloads">ကျွန်ုပ်၏ ဒေါင်းလုဒ်များ</string>
+    <string name="section_all_movies">ရုပ်ရှင်အားလုံး</string>
+    <string name="ad_label">ကြော်ငြာ</string>
+    <string name="search_no_results">“%1$s” အတွက် ရုပ်ရှင် မတွေ့ပါ</string>
+    <string name="offline_title">ရုပ်ရှင်များကို ဖွင့်၍ မရပါ</string>
+    <string name="offline_body">အင်တာနက် ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။</string>
+    <string name="hero_get_details">အသေးစိတ် ကြည့်ရန်</string>
+
+    <!-- Weekly Top 10 -->
+    <string name="top_ten_global">ဤအပတ် ကမ္ဘာ့ထိပ်တန်း Movie Recap ၁၀ ကား</string>
+    <string name="top_ten_country">ဤအပတ် %1$s ၏ ထိပ်တန်း Movie Recap ၁၀ ကား</string>
+    <string name="top_ten_item_cd">နံပါတ် %1$d၊ %2$s</string>
+    <string name="top_ten_item_recent_cd">နံပါတ် %1$d၊ %2$s၊ အသစ်ထည့်ထားသည်</string>
+    <string name="badge_recently_added">အသစ်</string>
+
+    <!-- Detail -->
+    <string name="movie_not_found">ရုပ်ရှင် မတွေ့ပါ</string>
+    <string name="detail_watch_now">ယခုကြည့်ရန်</string>
+    <string name="detail_watching">ကြည့်နေသည်</string>
+    <string name="detail_resume">%1$s မှ ဆက်ကြည့်ရန်</string>
+    <string name="detail_start_over">အစမှ ပြန်ကြည့်ရန်</string>
+    <string name="detail_fullscreen">မျက်နှာပြင်အပြည့်</string>
+    <string name="detail_favorite">အကြိုက်</string>
+    <string name="detail_exit_fullscreen">မျက်နှာပြင်အပြည့်မှ ထွက်ရန်</string>
+    <string name="detail_switch_portrait">ဒေါင်လိုက် မျက်နှာပြင်အပြည့်သို့ ပြောင်းရန်</string>
+    <string name="detail_switch_landscape">အလျားလိုက် မျက်နှာပြင်အပြည့်သို့ ပြောင်းရန်</string>
+    <plurals name="up_next_in">
+        <item quantity="other">နောက်တစ်ကား %d စက္ကန့်အတွင်း</item>
+    </plurals>
+    <string name="up_next_play_now">ယခုဖွင့်ရန်</string>
+
+    <!-- Comments -->
+    <string name="comments_title">မှတ်ချက်များ</string>
+    <string name="comments_add_placeholder">မှတ်ချက် ရေးပါ…</string>
+    <string name="comments_reply_placeholder">%1$s ကို ပြန်ဖြေပါ…</string>
+    <string name="comments_send">ပို့ရန်</string>
+    <string name="comments_send_reply">ပြန်ဖြေချက် ပို့ရန်</string>
+    <string name="comments_reply">ပြန်ဖြေရန်</string>
+    <string name="comments_empty">မှတ်ချက် မရှိသေးပါ။ စတင်ဆွေးနွေးလိုက်ပါ!</string>
+    <string name="comments_post_failed">မှတ်ချက် တင်၍ မရပါ။ အင်တာနက် ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။</string>
+
+    <!-- All movies -->
+    <string name="sort">စီရန်</string>
+    <string name="sort_year_newest">ခုနှစ် (အသစ်ဆုံး)</string>
+    <string name="sort_year_oldest">ခုနှစ် (အဟောင်းဆုံး)</string>
+    <string name="sort_title_az">ခေါင်းစဉ် (A–Z)</string>
+    <string name="sort_title_za">ခေါင်းစဉ် (Z–A)</string>
+
+    <!-- Downloads -->
+    <string name="download">ဒေါင်းလုဒ်</string>
+    <string name="downloaded">ဒေါင်းလုဒ်ပြီး</string>
+    <string name="downloading">ဒေါင်းလုဒ်ဆွဲနေသည်</string>
+    <string name="downloading_ellipsis">ဒေါင်းလုဒ်ဆွဲနေသည်…</string>
+    <string name="download_movie_cd">%1$s ကို ဒေါင်းလုဒ်ဆွဲရန်</string>
+    <string name="downloading_percent_cd">ဒေါင်းလုဒ်ဆွဲနေသည်၊ %1$d ရာခိုင်နှုန်း</string>
+    <string name="downloads_delete_title">ဒေါင်းလုဒ်ကို ဖျက်မလား။</string>
+    <string name="downloads_delete_body">“%1$s” ကို ဤဖုန်းမှ ဖယ်ရှားပါမည်။ ပြန်ဒေါင်းလုဒ်ဆွဲနိုင်သော်လည်း မိုဘိုင်းဒေတာ ကုန်ပါမည်။</string>
+    <string name="downloads_keep">ထားမည်</string>
+    <plurals name="downloads_slots_used">
+        <item quantity="other">အခမဲ့ %2$d ခုအနက် %1$d ခု သုံးပြီး</item>
+    </plurals>
+    <string name="downloads_unlock_unlimited">⬆ အကန့်အသတ်မဲ့ — %1$s</string>
+    <string name="downloads_empty_title">ဒေါင်းလုဒ် မရှိသေးပါ</string>
+    <string name="downloads_empty_body">ရုပ်ရှင်တစ်ကားရှာပြီး ⬇ ကိုနှိပ်ကာ အင်တာနက်မလိုဘဲ ကြည့်ရန် သိမ်းပါ။</string>
+    <string name="downloads_play">▶ ဖွင့်ရန်</string>
+    <string name="download_error_storage">သိုလှောင်ခန်း အသုံးပြု၍ မရပါ</string>
+    <string name="download_error_space">သိုလှောင်ခန်း နေရာ မလုံလောက်ပါ</string>
+    <string name="download_error_timeout">ဒေါင်းလုဒ် အချိန်ကုန်သွားပါသည်။ အင်တာနက်ကို စစ်ဆေးပါ။</string>
+    <string name="download_error_failed">ဒေါင်းလုဒ် မအောင်မြင်ပါ။ ထပ်ကြိုးစားပါ။</string>
+
+    <!-- Download limit paywall -->
+    <string name="dl_limit_unlock">ဖွင့်လှစ်ပါ</string>
+    <string name="dl_limit_unlimited">အကန့်အသတ်မဲ့</string>
+    <string name="dl_limit_movie_downloads">ရုပ်ရှင် ဒေါင်းလုဒ်!</string>
+    <string name="dl_limit_body">ရုပ်ရှင်များကို စိတ်ကြိုက် ဒေါင်းလုဒ်ဆွဲပါ။\nအချိန်မရွေး နေရာမရွေး ကြည့်ပါ။</string>
+    <string name="dl_limit_no_limits">ကန့်သတ်ချက် မရှိပါ!</string>
+    <string name="dl_feature_unlimited">အကန့်အသတ်မဲ့\nဒေါင်းလုဒ်</string>
+    <string name="dl_feature_hq">အရည်အသွေးမြင့်\nဒေါင်းလုဒ်</string>
+    <string name="dl_feature_offline">အချိန်မရွေး\nအော့ဖ်လိုင်းကြည့်</string>
+    <string name="dl_unlock_now_for">%1$s ဖြင့် ယခုဖွင့်လှစ်ပါ</string>
+    <string name="dl_secure_instant">လုံခြုံသော ငွေပေးချေမှု  •  ချက်ချင်းရယူ</string>
+
+    <!-- Remove ads -->
+    <string name="remove_ads_price_label">%1$s — ကြော်ငြာ ဖယ်ရှားရန်</string>
+    <string name="remove_ads_thanks_title">ကြော်ငြာ မရှိတော့ပါ!</string>
+    <string name="remove_ads_thanks_body">ပံ့ပိုးပေးမှုအတွက် ကျေးဇူးတင်ပါသည်! Movie Recap ကို အနှောင့်အယှက်မရှိဘဲ အပြည့်အဝ ခံစားနိုင်ပါပြီ။</string>
+    <string name="remove_ads_awesome">အရမ်းကောင်း!</string>
+    <string name="remove_ads_title">ကြော်ငြာမဲ့ အသုံးပြုရန်</string>
+    <string name="remove_ads_body">တစ်ကြိမ်တည်း ဝယ်ယူခြင်းဖြင့် Movie Recap ကို အပြည့်အဝ ဖွင့်လှစ်ပါ။</string>
+    <string name="remove_ads_perk_banners">ဘန်နာကြော်ငြာ လုံးဝ မရှိတော့ပါ</string>
+    <string name="remove_ads_perk_interstitials">ကြားဖြတ်ကြော်ငြာများကို ချက်ချင်း ကျော်ပါ</string>
+    <string name="remove_ads_perk_interruptions">အနှောင့်အယှက်မရှိဘဲ ရုပ်ရှင်ကြည့်ပါ</string>
+    <string name="remove_ads_perk_lifetime">ဤဖုန်းတွင် တစ်သက်တာ အသုံးပြုခွင့်</string>
+    <string name="maybe_later">နောက်မှ</string>
+
+    <!-- Tip jar -->
+    <string name="tip_coffee">ကော်ဖီတစ်ခွက် တိုက်ပါ</string>
+    <string name="tip_donut">ဒိုးနတ်တစ်ခု ကျွေးပါ</string>
+    <string name="tip_pizza">ပီဇာတစ်ချပ် ကျွေးပါ</string>
+    <string name="tip_burger">ဘာဂါတစ်ခု ကျွေးပါ</string>
+    <string name="tip_feast">စားသောက်ပွဲ ကျွေးပါ</string>
+    <string name="tip_title_small">ဖန်တီးသူကို</string>
+    <string name="tip_title_big">ပံ့ပိုးပါ</string>
+    <string name="tip_body">ဤအက်ပ်ကို လူတစ်ဦးတည်း ဖန်တီးထားပါသည်။ အနည်းငယ် ပံ့ပိုးပေးခြင်းက ဆက်လက်လည်ပတ်စေပါသည်။</string>
+    <string name="tip_no_strings">အတင်းအကျပ် မဟုတ်ပါ!</string>
+    <string name="tip_thank_you">ကျေးဇူးတင်ပါသည်!</string>
+    <string name="tip_thanks_body">ဖန်တီးသူကို ပျော်ရွှင်စေခဲ့ပါပြီ။ ပံ့ပိုးမှုတိုင်းက Movie Recap ကို ဆက်လက်လည်ပတ်စေပါသည်။</string>
+
+    <!-- Unlock (rewarded ad) dialog -->
+    <string name="unlock_remove_ads_forever">ကြော်ငြာ အပြီးဖယ်ရှားရန်</string>
+    <string name="unlock_remove_ads_forever_price">ကြော်ငြာ အပြီးဖယ်ရှားရန် — %1$s</string>
+    <string name="unlock_cd">ဖွင့်လှစ်ရန်</string>
+    <string name="unlock_title">ရုပ်ရှင် ဖွင့်လှစ်ရန်</string>
+    <string name="unlock_body">ကြော်ငြာတိုလေးတစ်ခု ကြည့်ပြီး ဤရုပ်ရှင်ကို ဖွင့်လှစ်ကာ အနှောင့်အယှက် မရှိဘဲ ကြည့်ရှုပါ။</string>
+    <string name="unlock_watch_ad">ကြော်ငြာကြည့်ပြီး ဖွင့်ရန်</string>
+    <string name="unlock_or">သို့မဟုတ်</string>
+    <string name="unlock_perks">တစ်ကြိမ်ဝယ် · ဘန်နာမရှိ · အနှောင့်အယှက်မရှိ · ထာဝရ</string>
+</resources>

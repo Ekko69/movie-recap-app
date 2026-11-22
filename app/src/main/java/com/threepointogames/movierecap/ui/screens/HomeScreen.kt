@@ -1,5 +1,8 @@
 package com.threepointogames.movierecap.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.threepointogames.movierecap.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -247,6 +250,16 @@ fun HomeScreen(
     val topTen = remember(movies, topTenCountry, topTenWeek) {
         com.threepointogames.movierecap.util.WeeklyTopTen.pick(movies, topTenCountry, topTenWeek)
     }
+    // Localized: the country name comes from ICU in the UI language, and English keeps its
+    // "the Philippines" article (see WeeklyTopTen.countryForTitle).
+    val topTenCountryName = remember(topTenCountry, androidx.compose.ui.platform.LocalConfiguration.current) {
+        com.threepointogames.movierecap.util.WeeklyTopTen.countryForTitle(topTenCountry, java.util.Locale.getDefault())
+    }
+    val topTenTitle = if (topTenCountryName == null) {
+        stringResource(R.string.top_ten_global)
+    } else {
+        stringResource(R.string.top_ten_country, topTenCountryName)
+    }
     val recentlyAddedIds = remember(recentlyAddedPool) { recentlyAddedPool.map { it.id }.toSet() }
 
     // Refresh history on resume to capture recent watches
@@ -291,12 +304,12 @@ fun HomeScreen(
                          isSearchActive = false 
                          searchQuery = ""
                      }) {
-                         Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+                         Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = Color.White)
                      }
                      TextField(
                          value = searchQuery,
                          onValueChange = { searchQuery = it },
-                         placeholder = { Text("Search any movies...", color = Color.Gray) },
+                         placeholder = { Text(stringResource(R.string.home_search_placeholder), color = Color.Gray) },
                          modifier = Modifier.weight(1f),
                          colors = TextFieldDefaults.colors(
                              focusedContainerColor = Color.Transparent,
@@ -311,7 +324,7 @@ fun HomeScreen(
                      )
                      if (searchQuery.isNotEmpty()) {
                          IconButton(onClick = { searchQuery = "" }) {
-                             Icon(Icons.Default.Close, contentDescription = "Clear", tint = Color.White)
+                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear), tint = Color.White)
                          }
                      }
                  }
@@ -331,7 +344,7 @@ fun HomeScreen(
                         // Logo Image
                         androidx.compose.foundation.Image(
                             painter = androidx.compose.ui.res.painterResource(id = com.threepointogames.movierecap.R.drawable.app_logo),
-                            contentDescription = "Movie Recap Logo",
+                            contentDescription = stringResource(R.string.home_logo_cd),
                             modifier = Modifier
                                 .height(60.dp) 
                                 .width(200.dp),
@@ -342,7 +355,7 @@ fun HomeScreen(
                             IconButton(onClick = { isSearchActive = true }) {
                                 Icon(
                                     imageVector = Icons.Default.Search,
-                                    contentDescription = "Search",
+                                    contentDescription = stringResource(R.string.home_search),
                                     tint = Color.White,
                                     modifier = Modifier.size(28.dp)
                                 )
@@ -351,7 +364,7 @@ fun HomeScreen(
                             IconButton(onClick = { showRemoveAdsDialog = true }) {
                                 Icon(
                                     imageVector = Icons.Default.ShoppingCart,
-                                    contentDescription = "Remove Ads",
+                                    contentDescription = stringResource(R.string.home_remove_ads),
                                     tint = Color.White,
                                     modifier = Modifier.size(26.dp)
                                 )
@@ -362,7 +375,7 @@ fun HomeScreen(
                                     painter = androidx.compose.ui.res.painterResource(
                                         id = com.threepointogames.movierecap.R.drawable.ic_coffee
                                     ),
-                                    contentDescription = "Support the Developer",
+                                    contentDescription = stringResource(R.string.home_support_developer),
                                     tint = Color.White,
                                     modifier = Modifier.size(26.dp)
                                 )
@@ -377,7 +390,7 @@ fun HomeScreen(
                                 }) {
                                     Icon(
                                         imageVector = Icons.Default.Settings,
-                                        contentDescription = "Privacy options",
+                                        contentDescription = stringResource(R.string.home_privacy_options),
                                         tint = Color.White,
                                         modifier = Modifier.size(26.dp)
                                     )
@@ -456,7 +469,7 @@ fun HomeScreen(
             if (inProgressMovies.isNotEmpty()) {
                 item {
                     MovieSection(
-                        title = "Continue Watching",
+                        title = stringResource(R.string.section_continue_watching),
                         movies = inProgressMovies,
                         onMovieClick = { movie ->
                             com.threepointogames.movierecap.util.AnalyticsManager.logMovieClick(movie.id, movie.title)
@@ -515,7 +528,7 @@ fun HomeScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "Ad",
+                                text = stringResource(R.string.ad_label),
                                 color = Color.Gray,
                                 fontSize = 10.sp,
                                 modifier = Modifier.padding(bottom = 4.dp)
@@ -531,7 +544,7 @@ fun HomeScreen(
                      if (recentlyAdded.isNotEmpty()) {
                          item {
                              MovieSection(
-                                 title = "Recently Added",
+                                 title = stringResource(R.string.section_recently_added),
                                  movies = recentlyAdded,
                                  onMovieClick = { movie ->
                                      com.threepointogames.movierecap.util.AnalyticsManager.logMovieClick(movie.id, movie.title)
@@ -557,7 +570,7 @@ fun HomeScreen(
                      if (topTen.isNotEmpty()) {
                          item {
                              com.threepointogames.movierecap.ui.components.TopTenSection(
-                                 title = com.threepointogames.movierecap.util.WeeklyTopTen.title(topTenCountry),
+                                 title = topTenTitle,
                                  movies = topTen,
                                  recentlyAddedIds = recentlyAddedIds,
                                  onMovieClick = { movie ->
@@ -576,7 +589,7 @@ fun HomeScreen(
             if (favoriteMovies.isNotEmpty()) {
                 item {
                     MovieSection(
-                        title = "My Favorites",
+                        title = stringResource(R.string.section_my_favorites),
                         movies = favoriteMovies,
                         onMovieClick = { movie ->
                             com.threepointogames.movierecap.util.AnalyticsManager.logMovieClick(movie.id, movie.title)
@@ -604,7 +617,7 @@ fun HomeScreen(
             if (continueWatchingMovies.isNotEmpty()) {
                 item {
                     MovieSection(
-                        title = "Recently Watched",
+                        title = stringResource(R.string.section_recently_watched),
                         movies = continueWatchingMovies,
                         onMovieClick = { movie ->
                             com.threepointogames.movierecap.util.AnalyticsManager.logMovieClick(movie.id, movie.title)
@@ -630,7 +643,7 @@ fun HomeScreen(
             if (downloadedMovies.isNotEmpty()) {
                 item {
                     MovieSection(
-                        title = "My Downloads",
+                        title = stringResource(R.string.section_my_downloads),
                         movies = downloadedMovies,
                         onMovieClick = { movie ->
                             com.threepointogames.movierecap.util.AnalyticsManager.logMovieClick(movie.id, movie.title)
@@ -653,7 +666,7 @@ fun HomeScreen(
             // Add "All Movies" section at the end
             item {
                 MovieSection(
-                    title = "All Movies",
+                    title = stringResource(R.string.section_all_movies),
                     movies = movies,
                     onMovieClick = { movie ->
                         com.threepointogames.movierecap.util.AnalyticsManager.logMovieClick(movie.id, movie.title)
@@ -685,7 +698,7 @@ fun HomeScreen(
             
             if (searchResults.isEmpty() && searchQuery.isNotEmpty()) {
                 Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                    Text("No movies found for \"$searchQuery\"", color = Color.White)
+                    Text(stringResource(R.string.search_no_results, searchQuery), color = Color.White)
                 }
             } else {
                 LazyVerticalGrid(
@@ -736,14 +749,14 @@ private fun OfflineHomeScreen(
         // blamed the user's connection for server and parse errors too, and gave them
         // nothing to do about it.
         Text(
-            "We couldn't load movies",
+            stringResource(R.string.offline_title),
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "Check your connection and try again.",
+            stringResource(R.string.offline_body),
             fontSize = 13.sp,
             color = Color.Gray,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -756,13 +769,13 @@ private fun OfflineHomeScreen(
             ),
             shape = RoundedCornerShape(24.dp)
         ) {
-            Text("Retry", fontWeight = FontWeight.Bold, color = Color.White)
+            Text(stringResource(R.string.action_retry), fontWeight = FontWeight.Bold, color = Color.White)
         }
 
         if (downloadedMovies.isNotEmpty()) {
             Spacer(Modifier.height(32.dp))
             MovieSection(
-                title = "My Downloads",
+                title = stringResource(R.string.section_my_downloads),
                 movies = downloadedMovies,
                 onMovieClick = { movie ->
                     com.threepointogames.movierecap.util.AnalyticsManager.logMovieClick(movie.id, movie.title)

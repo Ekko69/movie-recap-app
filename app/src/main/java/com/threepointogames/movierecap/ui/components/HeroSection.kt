@@ -1,5 +1,8 @@
 package com.threepointogames.movierecap.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.threepointogames.movierecap.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -165,7 +168,7 @@ fun HeroSection(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Get More Details", // Keeping "Get More Details" text but styled like "Watch Now"
+                            text = stringResource(R.string.hero_get_details), // Keeping "Get More Details" text but styled like "Watch Now"
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = Color.White
                         )

@@ -1,5 +1,9 @@
 package com.threepointogames.movierecap.ui.components
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import com.threepointogames.movierecap.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,14 +53,14 @@ private val TextMuted = com.threepointogames.movierecap.ui.theme.PaywallTextMute
 private val BorderGray = com.threepointogames.movierecap.ui.theme.PaywallBorderGray
 
 /** A single tip tier. [productId] must be one of [PurchaseManager.TIP_PRODUCT_IDS]. */
-private data class TipTier(val productId: String, val emoji: String, val label: String)
+private data class TipTier(val productId: String, val emoji: String, @androidx.annotation.StringRes val label: Int)
 
 private val TIERS = listOf(
-    TipTier(PurchaseManager.TIP_COFFEE, "☕", "Buy me a Coffee"),
-    TipTier(PurchaseManager.TIP_DONUT, "🍩", "Buy me a Donut"),
-    TipTier(PurchaseManager.TIP_PIZZA, "🍕", "Buy me a Pizza"),
-    TipTier(PurchaseManager.TIP_BURGER, "🍔", "Buy me a Burger"),
-    TipTier(PurchaseManager.TIP_FEAST, "🎁", "Treat me to a Feast")
+    TipTier(PurchaseManager.TIP_COFFEE, "☕", R.string.tip_coffee),
+    TipTier(PurchaseManager.TIP_DONUT, "🍩", R.string.tip_donut),
+    TipTier(PurchaseManager.TIP_PIZZA, "🍕", R.string.tip_pizza),
+    TipTier(PurchaseManager.TIP_BURGER, "🍔", R.string.tip_burger),
+    TipTier(PurchaseManager.TIP_FEAST, "🎁", R.string.tip_feast)
 )
 
 @Composable
@@ -84,10 +88,15 @@ fun TipJarDialog(
                 ) { onDismiss() },
             contentAlignment = Alignment.Center
         ) {
+            // Scrolls when the copy is taller than the screen (longer Burmese/Thai text on
+            // small phones pushed the bottom of the card off-screen).
             Box(
                 modifier = Modifier
+                    .padding(vertical = 24.dp)
                     .width(340.dp)
+                    .clip(RoundedCornerShape(24.dp))
                     .background(Color.White, RoundedCornerShape(24.dp))
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
                     .clickable(enabled = false) {}
             ) {
                 IconButton(
@@ -98,7 +107,7 @@ fun TipJarDialog(
                 ) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Close",
+                        contentDescription = stringResource(R.string.action_close),
                         tint = Color(0xFF9CA3AF),
                         modifier = Modifier.size(20.dp)
                     )
@@ -134,9 +143,9 @@ private fun TipTierList(onTip: (String) -> Unit) {
 
         Spacer(Modifier.height(20.dp))
 
-        Text("Support the", fontSize = 20.sp, fontWeight = FontWeight.Normal, color = TextDark)
+        Text(stringResource(R.string.tip_title_small), fontSize = 20.sp, fontWeight = FontWeight.Normal, color = TextDark)
         Text(
-            "DEVELOPER",
+            stringResource(R.string.tip_title_big),
             fontSize = 34.sp,
             fontWeight = FontWeight.ExtraBold,
             color = Purple,
@@ -145,13 +154,16 @@ private fun TipTierList(onTip: (String) -> Unit) {
 
         Spacer(Modifier.height(14.dp))
 
+        val body = stringResource(R.string.tip_body)
+        val noStrings = stringResource(R.string.tip_no_strings)
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = TextMuted)) {
-                    append("This app is made by one person. A small treat keeps it going. ")
+                    append(body)
+                    append(" ")
                 }
                 withStyle(SpanStyle(color = Purple, fontWeight = FontWeight.Bold)) {
-                    append("No strings attached!")
+                    append(noStrings)
                 }
             },
             fontSize = 14.sp,
@@ -181,7 +193,7 @@ private fun TipTierList(onTip: (String) -> Unit) {
         Spacer(Modifier.height(16.dp))
 
         Text(
-            "Secure payment via Google Play",
+            stringResource(R.string.secure_payment_google_play),
             fontSize = 12.sp,
             color = TextMuted
         )
@@ -219,7 +231,7 @@ private fun TipTierRow(
         Spacer(Modifier.width(14.dp))
 
         Text(
-            tier.label,
+            stringResource(tier.label),
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
             color = if (isAvailable) TextDark else TextMuted,
@@ -256,7 +268,7 @@ private fun ThankYouPanel() {
         Spacer(Modifier.height(20.dp))
 
         Text(
-            "THANK YOU!",
+            stringResource(R.string.tip_thank_you),
             fontSize = 32.sp,
             fontWeight = FontWeight.ExtraBold,
             color = Purple,
@@ -266,7 +278,7 @@ private fun ThankYouPanel() {
         Spacer(Modifier.height(14.dp))
 
         Text(
-            "You just made a developer's day. Every treat goes straight into keeping Movie Recap running.",
+            stringResource(R.string.tip_thanks_body),
             fontSize = 14.sp,
             color = TextMuted,
             textAlign = TextAlign.Center,

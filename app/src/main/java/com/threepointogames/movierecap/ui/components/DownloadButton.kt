@@ -1,5 +1,8 @@
 package com.threepointogames.movierecap.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.threepointogames.movierecap.R
+
 import android.app.Activity
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -106,9 +109,9 @@ fun DownloadButton(
                     // duplicated the bar 4dp below. The label now carries state, the bar
                     // carries proportion — one representation each.
                     text = when {
-                        isDownloaded -> "Downloaded"
-                        isDownloading -> "Downloading"
-                        else -> "Download"
+                        isDownloaded -> stringResource(R.string.downloaded)
+                        isDownloading -> stringResource(R.string.downloading)
+                        else -> stringResource(R.string.download)
                     },
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold

@@ -1,5 +1,8 @@
 package com.threepointogames.movierecap.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.threepointogames.movierecap.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,7 +103,7 @@ fun DetailScreen(
     onPlayNext: (next: Movie, fullscreen: Boolean) -> Unit = { _, _ -> }
 ) {
     if (movie == null) {
-        Text("Movie not found", color = Color.White)
+        Text(stringResource(R.string.movie_not_found), color = Color.White)
         return
     }
 
@@ -690,7 +693,7 @@ fun DetailScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.action_back),
                         tint = Color.White
                     )
                 }
@@ -792,10 +795,10 @@ fun DetailScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = when {
-                                            isPlayerPlaying -> "Watching"
+                                            isPlayerPlaying -> stringResource(R.string.detail_watching)
                                             !isVideoVisible && canResume && savedProgress != null ->
-                                                "Resume ${ResumeRules.formatPosition(savedProgress.positionMs)}"
-                                            else -> "Watch Now"
+                                                stringResource(R.string.detail_resume, ResumeRules.formatPosition(savedProgress.positionMs))
+                                            else -> stringResource(R.string.detail_watch_now)
                                         },
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold
@@ -824,7 +827,7 @@ fun DetailScreen(
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
                         ) {
-                            Icon(FullscreenIcon, contentDescription = "Fullscreen")
+                            Icon(FullscreenIcon, contentDescription = stringResource(R.string.detail_fullscreen))
                         }
 
 
@@ -862,7 +865,7 @@ fun DetailScreen(
                         ) {
                             Icon(
                                 imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Favorite",
+                                contentDescription = stringResource(R.string.detail_favorite),
                                 tint = if (isFavorite) Color.Red else Color.White
                             )
                         }
@@ -877,7 +880,7 @@ fun DetailScreen(
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)
                         ) {
                             Text(
-                                text = "Start over",
+                                text = stringResource(R.string.detail_start_over),
                                 color = Color.LightGray,
                                 style = MaterialTheme.typography.labelLarge
                             )
@@ -932,7 +935,7 @@ private fun CommentsSection(movie: Movie) {
     Column {
                     // Comments Section
                     Text(
-                        text = "Comments",
+                        text = stringResource(R.string.comments_title),
                         style = MaterialTheme.typography.titleLarge,
                         color = Color.White
                     )
@@ -948,12 +951,12 @@ private fun CommentsSection(movie: Movie) {
                             TextField(
                                 value = commentText,
                                 onValueChange = { if (it.length <= 280) commentText = it },
-                                placeholder = { Text("Add a comment...", color = Color.Gray, style = MaterialTheme.typography.bodyMedium) },
+                                placeholder = { Text(stringResource(R.string.comments_add_placeholder), color = Color.Gray, style = MaterialTheme.typography.bodyMedium) },
                                 modifier = Modifier.weight(1f),
                                 supportingText = {
                                     if (commentText.length > 200) {
                                         Text(
-                                            text = "${commentText.length}/280",
+                                            text = stringResource(R.string.comments_counter, commentText.length, 280),
                                             color = if (commentText.length == 280) Color.Red else Color.LightGray,
                                             style = MaterialTheme.typography.labelSmall,
                                             modifier = Modifier.fillMaxWidth(),
@@ -993,7 +996,7 @@ private fun CommentsSection(movie: Movie) {
                                } else {
                                    Icon(
                                        Icons.Default.Send, 
-                                       contentDescription = "Send", 
+                                       contentDescription = stringResource(R.string.comments_send),
                                        tint = if (commentText.isNotBlank()) com.threepointogames.movierecap.ui.theme.GomoPrimaryPink else Color.Gray
                                    )
                                }
@@ -1020,7 +1023,7 @@ private fun CommentsSection(movie: Movie) {
                                  // double-posted.
                                  android.widget.Toast.makeText(
                                      context,
-                                     "Couldn't post your comment. Check your connection and try again.",
+                                     context.getString(R.string.comments_post_failed),
                                      android.widget.Toast.LENGTH_LONG
                                  ).show()
                              }
@@ -1043,7 +1046,7 @@ private fun CommentsSection(movie: Movie) {
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    "No comments yet. Start the discussion!",
+                                    stringResource(R.string.comments_empty),
                                     color = Color.Gray,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
@@ -1104,12 +1107,12 @@ private fun CommentsSection(movie: Movie) {
                                             TextField(
                                                 value = commentText,
                                                 onValueChange = { if (it.length <= 280) commentText = it },
-                                                placeholder = { Text("Reply to ${comment.userName}...", color = Color.Gray, style = MaterialTheme.typography.bodySmall) },
+                                                placeholder = { Text(stringResource(R.string.comments_reply_placeholder, comment.userName), color = Color.Gray, style = MaterialTheme.typography.bodySmall) },
                                                 modifier = Modifier.weight(1f),
                                                 supportingText = {
                                                     if (commentText.length > 200) {
                                                         Text(
-                                                            text = "${commentText.length}/280",
+                                                            text = stringResource(R.string.comments_counter, commentText.length, 280),
                                                             color = if (commentText.length == 280) Color.Red else Color.LightGray,
                                                             style = MaterialTheme.typography.labelSmall,
                                                             modifier = Modifier.fillMaxWidth(),
@@ -1148,7 +1151,7 @@ private fun CommentsSection(movie: Movie) {
                                                } else {
                                                    Icon(
                                                        Icons.Default.Send, 
-                                                       contentDescription = "Send Reply", 
+                                                       contentDescription = stringResource(R.string.comments_send_reply),
                                                        tint = if (commentText.isNotBlank()) com.threepointogames.movierecap.ui.theme.GomoSecondaryMint else Color.Gray
                                                    )
                                                }
@@ -1160,7 +1163,7 @@ private fun CommentsSection(movie: Movie) {
                                                 replyingTo = null
                                                 commentText = "" // Clear draft on cancel?
                                             }) {
-                                                Text("Cancel", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                                                Text(stringResource(R.string.action_cancel), color = Color.Gray, style = MaterialTheme.typography.labelSmall)
                                             }
                                         }
 
@@ -1170,7 +1173,7 @@ private fun CommentsSection(movie: Movie) {
                                                 replyingTo = comment 
                                                 commentText = "" // Start fresh
                                             }) {
-                                                Text("Reply", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                                                Text(stringResource(R.string.comments_reply), color = Color.Gray, style = MaterialTheme.typography.labelSmall)
                                             }
                                         }
                                     }
@@ -1331,7 +1334,7 @@ private fun FullscreenPlayerDialog(
             ) {
                 Icon(
                     imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Exit fullscreen",
+                    contentDescription = stringResource(R.string.detail_exit_fullscreen),
                     tint = Color.White
                 )
             }
@@ -1352,9 +1355,9 @@ private fun FullscreenPlayerDialog(
                         id = com.threepointogames.movierecap.R.drawable.ic_screen_rotation
                     ),
                     contentDescription = if (landscape) {
-                        "Switch to portrait fullscreen"
+                        stringResource(R.string.detail_switch_portrait)
                     } else {
-                        "Switch to landscape fullscreen"
+                        stringResource(R.string.detail_switch_landscape)
                     },
                     tint = Color.White
                 )
@@ -1401,7 +1404,7 @@ private fun UpNextOverlay(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Up next in $secondsLeft",
+                    text = com.threepointogames.movierecap.ui.pluralString(R.plurals.up_next_in, secondsLeft, secondsLeft),
                     color = Color.LightGray,
                     style = MaterialTheme.typography.labelMedium
                 )
@@ -1426,11 +1429,11 @@ private fun UpNextOverlay(
                     ) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Play now", fontSize = 13.sp)
+                        Text(stringResource(R.string.up_next_play_now), fontSize = 13.sp)
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                     TextButton(onClick = onCancel, modifier = Modifier.height(36.dp)) {
-                        Text("Cancel", color = Color.LightGray, fontSize = 13.sp)
+                        Text(stringResource(R.string.action_cancel), color = Color.LightGray, fontSize = 13.sp)
                     }
                 }
             }

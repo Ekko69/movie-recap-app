@@ -1,5 +1,8 @@
 package com.threepointogames.movierecap.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.threepointogames.movierecap.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -133,6 +136,11 @@ private fun TopTenItem(
     val numeralFontSize = with(density) { (NumeralHeight / DigitToFontRatio).toSp() }
     val strokeWidth = with(density) { (NumeralHeight * 0.0148f).toPx() }  // stays in proportion to the digit
 
+    val itemDescription = if (isRecentlyAdded) {
+        stringResource(R.string.top_ten_item_recent_cd, rank, movie.title)
+    } else {
+        stringResource(R.string.top_ten_item_cd, rank, movie.title)
+    }
     Column(
         modifier = Modifier
             .width(slot + PosterWidth)
@@ -142,10 +150,7 @@ private fun TopTenItem(
             // the title again) with one label.
             .clickable(onClick = onClick)
             .clearAndSetSemantics {
-                contentDescription = buildString {
-                    append("Number $rank, ${movie.title}")
-                    if (isRecentlyAdded) append(", recently added")
-                }
+                contentDescription = itemDescription
                 role = Role.Button
                 onClick { onClick(); true }
             }
@@ -207,7 +212,7 @@ private fun TopTenItem(
 
                 if (isRecentlyAdded) {
                     Text(
-                        text = "Recently Added",
+                        text = stringResource(R.string.badge_recently_added),
                         color = Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
