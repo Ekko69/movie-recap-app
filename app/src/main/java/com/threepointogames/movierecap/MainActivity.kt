@@ -72,9 +72,7 @@ class MainActivity : ComponentActivity() {
                             isLoading = isLoadingMovies,
                             onMovieClick = { movie ->
                                 selectedMovie = movie
-                                com.threepointogames.movierecap.util.AdManager.showInterstitial(this@MainActivity) {
-                                    navController.navigate("details")
-                                }
+                                navController.navigate("details")
                             },
                             onSeeAllClick = {
                                 navController.navigate("all_movies")
@@ -99,9 +97,7 @@ class MainActivity : ComponentActivity() {
                             movies = allMovies, // Pass stable list here too
                             onMovieClick = { movie ->
                                 selectedMovie = movie
-                                com.threepointogames.movierecap.util.AdManager.showInterstitial(this@MainActivity) {
-                                    navController.navigate("details")
-                                }
+                                navController.navigate("details")
                             },
                             onBack = { navController.popBackStack() }
                         )
@@ -127,6 +123,10 @@ class MainActivity : ComponentActivity() {
                                 val historyIds = com.threepointogames.movierecap.util.WatchHistoryManager.getWatchedMovieIds(context)
                                 allMovies.filter { it.id in historyIds }
                                     .sortedBy { historyIds.indexOf(it.id) }
+                            } else if (categoryName == "Favorites") {
+                                val favoriteIds = com.threepointogames.movierecap.util.FavoritesManager.getFavoriteMovieIds(context)
+                                allMovies.filter { it.id in favoriteIds }
+                                    .sortedBy { favoriteIds.indexOf(it.id) }
                             } else if (categoryName == "Recently Added") {
                                 allMovies.sortedByDescending { it.updatedAt ?: 0L }
                             } else {
@@ -139,9 +139,7 @@ class MainActivity : ComponentActivity() {
                             title = categoryName,
                             onMovieClick = { movie ->
                                 selectedMovie = movie
-                                com.threepointogames.movierecap.util.AdManager.showInterstitial(this@MainActivity) {
-                                    navController.navigate("details")
-                                }
+                                navController.navigate("details")
                             },
                             onBack = { navController.popBackStack() }
                         )
