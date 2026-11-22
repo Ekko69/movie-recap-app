@@ -117,6 +117,9 @@ dependencies {
     // Google Play Billing
     implementation("com.android.billingclient:billing:8.3.0")
 
+    // GDPR consent (UMP)
+    implementation("com.google.android.ump:user-messaging-platform:4.0.0")
+
     // Firebase Analytics
     implementation(platform("com.google.firebase:firebase-bom:32.3.1"))
     implementation("com.google.firebase:firebase-analytics-ktx")

@@ -22,6 +22,7 @@ import kotlinx.serialization.encodeToString
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.threepointogames.movierecap.util.ConsentManager.gatherConsent(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             com.threepointogames.movierecap.util.AnalyticsManager.initialize(androidx.compose.ui.platform.LocalContext.current)
