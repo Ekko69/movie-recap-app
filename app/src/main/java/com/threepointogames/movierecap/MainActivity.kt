@@ -26,7 +26,6 @@ private const val DETAILS_ROUTE = "details?autoplay={autoplay}&fullscreen={fulls
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        com.threepointogames.movierecap.util.ConsentManager.gatherConsent(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             com.threepointogames.movierecap.util.AnalyticsManager.initialize(androidx.compose.ui.platform.LocalContext.current)
@@ -186,5 +185,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // Must stay after setContent: the UMP SDK starts background work that can race with the
+        // window's first layout inflation. Called earlier, it intermittently crashed onCreate with
+        // "Window couldn't find content container view" when the activity was reopened.
+        com.threepointogames.movierecap.util.ConsentManager.gatherConsent(this)
     }
 }
