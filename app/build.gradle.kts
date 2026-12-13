@@ -20,14 +20,14 @@ val hasReleaseSigning = listOf(
 
 android {
     namespace = "com.threepointogames.movierecap"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.threepointogames.movierecap"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 18
-        versionName = "2.2"
+        targetSdk = 36
+        versionCode = 20
+        versionName = "2.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
